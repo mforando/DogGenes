@@ -12,22 +12,20 @@ import { Lv, useReadingLevel } from "@/lib/readingLevel";
 import MotionToggle from "./MotionToggle";
 import PawPrint from "./PawPrint";
 import StepMenu from "./StepMenu";
+import { useStepUrl } from "@/lib/urlState";
 
 /** The history of dogs: 40,000 years of domestication on a scroll-driven timeline. */
 export default function HistoryStory() {
-  const { active, stepRef } = useActiveStep();
+  const { active, entered, stepRef } = useActiveStep();
+  // ?step=<id> follows the reader, and a shared link opens at that step.
+  useStepUrl(HISTORY_STEPS.map((s) => s.id), active, entered, STEP_ALIASES);
   const { level } = useReadingLevel();
   // The family tree used to be the home page: send old links to its sections
   // (/#full-chart, /#breed-pairs, /#c-blocks, ...) on to /tree.
   useEffect(() => {
     const id = decodeURIComponent(window.location.hash.slice(1));
-    // Steps merged into others (/#where) land on the step that holds their text now.
-    const to = STEP_ALIASES[id];
-    if (to && document.getElementById(to)) {
-      history.replaceState(null, "", `#${to}`);
-      document.getElementById(to)!.scrollIntoView();
-      return;
-    }
+    // Steps on this page (and merged steps' old ids) are handled by useStepUrl.
+    if (STEP_ALIASES[id] && document.getElementById(STEP_ALIASES[id])) return;
     if (id && !document.getElementById(id)) {
       window.location.replace(`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/tree/#${id}`);
     }
@@ -38,12 +36,11 @@ export default function HistoryStory() {
   useEffect(() => setTextBreed(null), [active]);
 
   return (
-    <HintProvider onBreed={setTextBreed}>
+    <HintProvider onBreed={setTextBreed} spotlight>
       <SiteNav />
       <header className="hero hero-history">
         <FaceMorph />
         <div className="hero-inner">
-          <p className="eyebrow">The history of dogs: where dogs came from</p>
           <h1>
             From Ice Age wolves to <em>best friends</em>
           </h1>

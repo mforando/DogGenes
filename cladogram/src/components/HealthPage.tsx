@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { oneOf, useUrlState } from "@/lib/urlState";
 import Cladogram from "./Cladogram";
 import { FreqBars, TraitMatrix } from "./HealthCharts";
 import { PHONE, SiteNav, useMedia } from "./shared";
@@ -72,7 +73,8 @@ const SOURCES: { name: string; url: string; what: string; puppy: string; pro: st
 ];
 
 export default function HealthPage() {
-  const [sel, setSel] = useState("cea");
+  // ?condition=<id>: the condition shown, so a link opens on it.
+  const [sel, setSel] = useUrlState<string>("condition", "cea", oneOf(VARIANTS.map((x) => x.id)));
   const { level } = useReadingLevel();
   // Phones: crop the tree to its ring (the carrier list below names the breeds).
   const phone = useMedia(PHONE);

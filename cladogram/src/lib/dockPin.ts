@@ -9,7 +9,8 @@
  *   "dock-unpin"                      everyone lets go (e.g. the step changed)
  *   "dock-unpinned" (detail: source)  a source let go
  * A pinned panel gets the class "pinned" (or, for a name pinned from the page's React code, a
- * data-pinned attribute), which makes it scrollable and clickable.
+ * data-pinned attribute), which makes it scrollable and clickable; a chart's pin also leaves its
+ * key in data-pin-key ("seg:BOX", "clade:Terrier", a breed code...), so the page can put it in the URL.
  */
 
 export const DOCK_PIN = "dock-pin";
@@ -58,7 +59,10 @@ export function dockPinner(
     if (key === null) return;
     key = null;
     dock?.classList.remove("pinned");
-    if (dock) dock.scrollTop = 0; // the next hovered card starts at its top
+    if (dock) {
+      dock.scrollTop = 0; // the next hovered card starts at its top
+      delete dock.dataset.pinKey;
+    }
     onRelease();
     dock?.dispatchEvent(new CustomEvent(DOCK_UNPINNED, { detail: source }));
   };
@@ -83,7 +87,10 @@ export function dockPinner(
     pin(k) {
       key = k;
       dock?.classList.add("pinned");
-      if (dock) dock.scrollTop = 0;
+      if (dock) {
+        dock.scrollTop = 0;
+        dock.dataset.pinKey = k;
+      }
       dock?.dispatchEvent(new CustomEvent(DOCK_PIN, { detail: source }));
     },
     unpin: release,

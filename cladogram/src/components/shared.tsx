@@ -27,24 +27,43 @@ export const PHONE = "(max-width: 900px), (max-height: 520px) and (orientation: 
 /** Tracks which scroll step is crossing the reading line. */
 export function useActiveStep() {
   const [active, setActive] = useState(0);
+  // Whether the reader has scrolled into the steps yet (the first step is active by default).
+  const [entered, setEntered] = useState(false);
   const refs = useRef<(HTMLElement | null)[]>([]);
   useEffect(() => {
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          if (e.isIntersecting) setActive(Number((e.target as HTMLElement).dataset.index));
+          if (e.isIntersecting) {
+            setActive(Number((e.target as HTMLElement).dataset.index));
+            setEntered(true);
+          }
         }
       },
       // On narrow screens the pinned figure covers the top half, so read steps lower down.
       { rootMargin: window.innerWidth <= 900 ? "-72% 0px -26% 0px" : "-48% 0px -48% 0px" },
     );
     refs.current.forEach((el) => el && io.observe(el));
-    return () => io.disconnect();
+    // The first step is active from the start, so reaching it changes nothing the observer reports
+    // reliably: also count the reader as in the steps once the first one crosses the reading line.
+    const check = () => {
+      const first = refs.current[0];
+      if (first && first.getBoundingClientRect().top < window.innerHeight * (window.innerWidth <= 900 ? 0.74 : 0.52)) {
+        setEntered(true);
+        window.removeEventListener("scroll", check);
+      }
+    };
+    window.addEventListener("scroll", check, { passive: true });
+    check();
+    return () => {
+      io.disconnect();
+      window.removeEventListener("scroll", check);
+    };
   }, []);
   const stepRef = (i: number) => (el: HTMLElement | null) => {
     refs.current[i] = el;
   };
-  return { active, stepRef };
+  return { active, entered, stepRef };
 }
 
 /** Dog CEO photos for breeds: one per breed, or every stored photo of a single breed. */

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useMemo, useState } from "react";
+import { oneOf, useUrlState } from "@/lib/urlState";
 import Cladogram from "./Cladogram";
 import JobMap from "./JobMap";
 import { MixingBars, PurposeMatrix } from "./PurposeCharts";
@@ -18,7 +19,8 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const noop = () => {};
 
 export default function PurposePage() {
-  const [sel, setSel] = useState<PurposeId>("herd");
+  // ?job=<id>: the job shown, so a link opens on it.
+  const [sel, setSel] = useUrlState<PurposeId>("job", "herd", oneOf(PURPOSES.map((p) => p.id as PurposeId)));
   const purpose = PURPOSES.find((p) => p.id === sel)!;
   const { level } = useReadingLevel();
   // Phones: crop the tree to its ring (the gallery below names the breeds).

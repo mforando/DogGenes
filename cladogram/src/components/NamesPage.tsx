@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { oneOf, useUrlState } from "@/lib/urlState";
 import * as d3 from "d3";
 import raw from "@/data/nycnames.json";
 import { LiftBars, SizeCompare } from "./NameCharts";
@@ -41,7 +42,8 @@ const MORE = [...D.more_breeds].sort((a, b) => a.group.localeCompare(b.group));
 
 /** Search for any breed outside the top 24, with an honest "not enough data" when needed. */
 function OtherBreed({ maxLift, onName }: { maxLift: number; onName: (breed: string) => (name: string | null, ev?: PointerEvent) => void }) {
-  const [q, setQ] = useState("");
+  // ?breed=<name>: the breed looked up here.
+  const [q, setQ] = useUrlState("breed", "");
   const g = MORE.find((b) => b.group.toLowerCase() === q.trim().toLowerCase()) ?? null;
   const analyzed = MORE.filter((b) => b.distinctive).length;
   return (
@@ -132,7 +134,8 @@ function BreedPie({ name, total, rows }: { name: string; total: number; rows: [n
 }
 
 function NameDetective() {
-  const [q, setQ] = useState("Kuma");
+  // ?name=<name>: the name looked up.
+  const [q, setQ] = useUrlState("name", "Kuma");
   const key = useMemo(() => {
     const t = q.trim().toLowerCase();
     return NAMES.find((n) => n.toLowerCase() === t) ?? null;
@@ -187,7 +190,8 @@ function NameDetective() {
 
 export default function NamesPage() {
   const { level } = useReadingLevel();
-  const [tab, setTab] = useState<keyof typeof D.groups>("breed");
+  // ?tab=<group>: which grouping the charts show.
+  const [tab, setTab] = useUrlState<keyof typeof D.groups>("tab", "breed", oneOf(Object.keys(D.groups) as (keyof typeof D.groups)[]));
   // Hovering a name shown with a breed: that name's dogs by breed, the breed outlined. Only the
   // tooltip redraws (it keeps its own state); the page and its charts stay as they are.
   const onName = (breed: string) => (name: string | null, ev?: PointerEvent) =>

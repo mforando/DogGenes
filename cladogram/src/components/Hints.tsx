@@ -41,6 +41,7 @@ export function HintProvider({
   onPin,
   allowHover,
   docked = [],
+  spotlight = false,
 }: {
   children: ReactNode;
   onBreed?: (code: string | null) => void;
@@ -51,6 +52,11 @@ export function HintProvider({
   allowHover?: () => boolean;
   /** Kinds of word whose card the page shows in a panel of its own (no floating pop-up). */
   docked?: Pop["kind"][];
+  /**
+   * While a word's card is open, dim the rest of the page so the word, its card and (for a breed)
+   * the chart it lights up stand out.
+   */
+  spotlight?: boolean;
 }) {
   const [pop, setPop] = useState<Pop | null>(null);
   // The last word opened, so re-hovering the same word isn't counted twice.
@@ -78,9 +84,21 @@ export function HintProvider({
       window.removeEventListener("keydown", onKey);
     };
   }, [pop, onBreed, onClade]);
+  // Spotlight: a class on <body> lifts the word (and, for a breed, the chart) above the dark layer.
+  // The layer itself is added after the page hydrates (the server's HTML has none).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (!spotlight) return;
+    const b = document.body.classList;
+    b.toggle("hint-spot", !!pop);
+    b.toggle("hint-spot-chart", !!pop && pop.kind === "breed");
+    return () => b.remove("hint-spot", "hint-spot-chart");
+  }, [spotlight, pop]);
   return (
     <HintCtx.Provider value={{ open, close, onBreed, onClade, onPin, allowHover, openId: pop?.id ?? null }}>
       {children}
+      {spotlight && mounted && createPortal(<div className={`hint-dim${pop ? " on" : ""}`} aria-hidden />, document.body)}
       {pop && !docked.includes(pop.kind) && typeof document !== "undefined" && createPortal(<HintPop pop={pop} />, document.body)}
     </HintCtx.Provider>
   );

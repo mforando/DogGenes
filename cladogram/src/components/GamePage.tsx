@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { oneOf, useUrlState } from "@/lib/urlState";
 import { track } from "@/lib/track";
 import raw from "@/data/game.json";
 import { SiteNav } from "./shared";
@@ -176,8 +177,9 @@ function ShareScore({ you, ai, total, level }: { you: number; ai: number; total:
 }
 
 export default function GamePage() {
-  const [level, setLevel] = useState<Level>("easy");
-  const [mode, setMode] = useState<Mode>("choice");
+  // ?difficulty=…&mode=…: the difficulty and answer style a shared link starts with.
+  const [level, setLevel] = useUrlState<Level>("difficulty", "easy", oneOf(LEVELS.map((l) => l.id)));
+  const [mode, setMode] = useUrlState<Mode>("mode", "choice", oneOf(MODES.map((m) => m.id)));
   const [quiz, setQuiz] = useState<Question[] | null>(null);
   const [answers, setAnswers] = useState<Answer[]>([]);
   const [typed, setTyped] = useState("");

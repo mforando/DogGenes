@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type RefObject } from "react";
 import * as d3 from "d3";
-import { ANCESTOR, ANCESTOR_BREED, data, GEOM, isLeaf, layout, nodeIdOf, type TNode } from "@/lib/tree";
+import { ANCESTOR, ANCESTOR_BREED, cladeNameRadius, data, GEOM, isLeaf, layout, nodeIdOf, type TNode } from "@/lib/tree";
 import { cladeColor } from "@/lib/palette";
 import { puppySwatchHtml } from "@/lib/puppyGlyph";
 import { getPanelFocus, panelBreed, subscribePanelFocus } from "@/lib/panelFocus";
@@ -91,20 +91,20 @@ function arcBand({ a0, a1 }: ArcGeom) {
  * A family's hover area: its band (out to where the breed names start) and the space around its
  * name. Drawn above the breed slices, so pointing at the ring picks the family.
  */
-function cladeHitPath({ a0, a1, tier, clade }: ArcGeom & { tier: number; clade: string }) {
+function cladeHitPath({ a0, a1, tier, r0, clade }: ArcGeom & { tier: number; r0: number; clade: string }) {
   const band = d3.arc()({ innerRadius: GEOM.rClade0 - 5, outerRadius: GEOM.rLabel, startAngle: a0, endAngle: a1 }) ?? "";
   const mid = (a0 + a1) / 2;
   const nameHalf = ((data.clades[clade].length * 7.4) / GEOM.rCladeName) / 2 + 0.02;
   const half = Math.max(nameHalf, (a1 - a0) / 2);
-  const r = GEOM.rCladeName + tier * 17;
+  const r = r0 + tier * 17;
   const name = d3.arc()({ innerRadius: r - 14, outerRadius: r + 24, startAngle: mid - half, endAngle: mid + half }) ?? "";
   return band + name;
 }
 
-function arcTextPath({ a0, a1, tier }: ArcGeom & { tier: number }) {
+function arcTextPath({ a0, a1, tier, r0 }: ArcGeom & { tier: number; r0: number }) {
   const mid = (a0 + a1) / 2;
   const bottom = mid > Math.PI / 2 && mid < (3 * Math.PI) / 2;
-  const r = GEOM.rCladeName + tier * 17 + (bottom ? 9 : 0);
+  const r = r0 + tier * 17 + (bottom ? 9 : 0);
   const half = 0.6; // generous: text is centred with startOffset 50%
   const [x0, y0] = pol(bottom ? mid + half : mid - half, r);
   const [x1, y1] = pol(bottom ? mid - half : mid + half, r);
@@ -145,15 +145,16 @@ function computeNodeClades(root: TNode) {
 }
 
 function cladeSpans(leaves: TNode[]) {
-  const spans: { clade: string; a0: number; a1: number }[] = [];
+  const spans: { clade: string; a0: number; a1: number; r0: number }[] = [];
   for (const l of leaves) {
     if (!isLeaf(l)) continue;
     const c = breedOf(l.data.code).clade;
     if (!c) continue;
     const last = spans[spans.length - 1];
     if (last && last.clade === c) last.a1 = l.a1;
-    else spans.push({ clade: c, a0: l.a0, a1: l.a1 });
+    else spans.push({ clade: c, a0: l.a0, a1: l.a1, r0: GEOM.rCladeName });
   }
+  for (const sp of spans) sp.r0 = cladeNameRadius(leaves, sp.clade, sp.a0, sp.a1);
   return spans;
 }
 
@@ -629,8 +630,8 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
         .attr("id", (d) => `tp-${d.clade}`)
         .attr("fill", "none");
       tp.transition("geom").duration(dur).ease(ease).attrTween("d", function (d) {
-        const self = this as SVGPathElement & { __g?: ArcGeom & { tier: number } };
-        const next = { a0: d.a0, a1: d.a1, tier: d.tier };
+        const self = this as SVGPathElement & { __g?: ArcGeom & { tier: number; r0: number } };
+        const next = { a0: d.a0, a1: d.a1, tier: d.tier, r0: d.r0 };
         const i = d3.interpolateObject(self.__g ?? next, next);
         return (t) => arcTextPath((self.__g = i(t)));
       });
@@ -903,6 +904,8 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
       traceToWolf(n);
     }
 
+    /** Relatives drawn in full when this many breeds or fewer branch off together; more get a stub. */
+    const RELATIVE_LIMIT = 6;
     function traceToWolf(d: TNode | null) {
       const wolf = mainLeaf("WOLF");
       const ok = d && (isLeaf(d) ? d.data.code !== "WOLF" && d.data.code !== ANCESTOR : !!d.parent);
@@ -911,18 +914,76 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
       // (each node's own segment runs from its parent out to it; the leaves' wedges sit further out)
       const top = nodes.length ? nodes.reduce((x, y) => (y.depth < x.depth ? y : x)) : null;
       const iTop = top ? nodes.indexOf(top) : 0;
-      const segs = nodes.filter((n) => n !== top).map((n) => ({ n, breedSide: nodes.indexOf(n) < iTop }));
-      gWolf.selectAll<SVGPathElement, (typeof segs)[number]>("path")
-        .data(segs, (s) => String(s.n.data.id))
+      // A breed (as on the full chart): its line in gold back to where its ancestors split from the
+      // wolves, marked there; the relatives that split off along the way in ink, with their names
+      // firm; the rest of the tree steps back. A branch keeps its line on to the grey wolf.
+      const breed = !!on && isLeaf(on);
+      const segs = nodes
+        .filter((n) => n !== top)
+        .map((n) => ({ n, breedSide: nodes.indexOf(n) < iTop }))
+        .filter((sg) => !breed || sg.breedSide);
+      gWolf.selectAll<SVGPathElement, (typeof segs)[number]>("path.way")
+        .data(segs, (sg) => String(sg.n.data.id))
         .join("path")
-        .attr("d", (s) => linkPath(linkGeom(s.n)))
-        .attr("stroke", (s) => (s.breedSide ? GOLD : INK))
-        .attr("stroke-width", (s) => (s.breedSide ? 2.6 : 2))
+        .attr("class", "way")
+        .attr("d", (sg) => linkPath(linkGeom(sg.n)))
+        .attr("stroke", (sg) => (sg.breedSide ? GOLD : INK))
+        .attr("stroke-width", (sg) => (sg.breedSide ? 2.6 : 2))
         .attr("stroke-linecap", "round")
         .attr("stroke-opacity", 0.95);
-      // Carry both ends out to the rim, where each breed's wedge (its data point) is drawn.
+
+      // The relatives: every group that splits off the breed's line below the split from wolves.
+      type Kin = { key: string; n: TNode; stub: boolean };
+      const kinSegs: Kin[] = [];
+      const kinIds = new Set<number | string>();
+      if (breed && top) {
+        const onPath = new Set<TNode>(on!.ancestors() as TNode[]);
+        const isWild = (x: TNode) => isLeaf(x) && (x.data.code === "WOLF" || x.data.code === ANCESTOR);
+        for (const anc of on!.ancestors().slice(1) as TNode[]) {
+          if (anc === top) break; // the wolves' side of the split isn't kin
+          for (const sis of (anc.children as TNode[]).filter((c) => !onPath.has(c))) {
+            const kin = (sis.leaves() as TNode[]).filter((l) => isLeaf(l) && !isWild(l));
+            if (!kin.length) continue;
+            if (kin.length > RELATIVE_LIMIT) {
+              kinSegs.push({ key: `s${sis.data.id}`, n: sis, stub: true }); // a whole swathe: a short stub
+              continue;
+            }
+            kin.forEach((l) => kinIds.add(l.data.id));
+            for (const x of sis.descendants() as TNode[]) kinSegs.push({ key: `k${x.data.id}`, n: x, stub: false });
+          }
+        }
+      }
+      gWolf.selectAll<SVGPathElement, Kin>("path.kin")
+        .data(kinSegs, (k) => k.key)
+        .join("path")
+        .attr("class", "kin")
+        .attr("d", (k) => {
+          const g = linkGeom(k.n);
+          // Stubs stop a little way out so they read as "a big group branches off here".
+          return linkPath(k.stub ? { ...g, r: g.pr + Math.min(18, (g.r - g.pr) * 0.6) } : g);
+        })
+        .attr("stroke", INK)
+        .attr("stroke-width", 1)
+        .attr("stroke-dasharray", (k) => (k.stub ? "2 3" : null))
+        .attr("stroke-linecap", "round")
+        .attr("stroke-opacity", 0.6)
+        .lower();
+      // ...and each relative's line on out to its wedge on the rim, so it leads to its name.
+      const kinLeaves = breed ? (L.leaves as TNode[]).filter((l) => kinIds.has(l.data.id)) : [];
+      gWolf.selectAll<SVGLineElement, TNode>("line.kin-spoke")
+        .data(kinLeaves, (l) => String(l.data.id))
+        .join("line")
+        .attr("class", "kin-spoke")
+        .attr("x1", (l) => pol(l.a, l.r)[0]).attr("y1", (l) => pol(l.a, l.r)[1])
+        .attr("x2", (l) => pol(l.a, GEOM.rWedge)[0]).attr("y2", (l) => pol(l.a, GEOM.rWedge)[1])
+        .attr("stroke", INK).attr("stroke-width", 1).attr("stroke-linecap", "round").attr("stroke-opacity", 0.6)
+        .lower();
+      labelSel.classed("kin", (x) => kinIds.has(x.data.id));
+      zoomG.classed("traced", breed);
+
+      // Carry the line out to the rim, where each breed's wedge (its data point) is drawn.
       const spokes = on && wolf
-        ? [...(isLeaf(on) ? [{ key: "breed", a: on.a, r0: on.r, color: GOLD, w: 2.6 }] : []), { key: "wolf", a: wolf.a, r0: wolf.r, color: INK, w: 2 }]
+        ? [...(isLeaf(on) ? [{ key: "breed", a: on.a, r0: on.r, color: GOLD, w: 2.6 }] : []), ...(breed ? [] : [{ key: "wolf", a: wolf.a, r0: wolf.r, color: INK, w: 2 }])]
         : [];
       gWolf.selectAll<SVGLineElement, (typeof spokes)[number]>("line.spoke")
         .data(spokes, (k) => k.key)
@@ -931,15 +992,23 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
         .attr("x1", (k) => pol(k.a, k.r0)[0]).attr("y1", (k) => pol(k.a, k.r0)[1])
         .attr("x2", (k) => pol(k.a, GEOM.rWedge)[0]).attr("y2", (k) => pol(k.a, GEOM.rWedge)[1])
         .attr("stroke", (k) => k.color).attr("stroke-width", (k) => k.w).attr("stroke-linecap", "round").attr("stroke-opacity", 0.95);
-      const marks = on && wolf && top ? [{ kind: "meet", a: top.a, r: top.r }, { kind: "wolf", a: wolf.a, r: GEOM.rWedge }] : [];
+      // A breed: a pulsing mark where its line splits from the wolves. A branch: where it meets the
+      // wolf's line, and the wolf's end of the line labelled.
+      const marks = on && wolf && top
+        ? breed
+          ? [{ kind: "split", a: top.a, r: top.r }]
+          : [{ kind: "meet", a: top.a, r: top.r }, { kind: "wolf", a: wolf.a, r: GEOM.rWedge }]
+        : [];
       const m = gWolf.selectAll<SVGGElement, (typeof marks)[number]>("g.wolf-mk")
         .data(marks, (k) => k.kind)
         .join((enter) => {
           const g = enter.append("g").attr("class", (k) => `wolf-mk ${k.kind}`);
-          g.append("circle").attr("r", (k) => (k.kind === "wolf" ? 4.5 : 3.4))
+          g.filter((k) => k.kind === "split").append("circle").attr("class", "split-pulse").attr("r", 9);
+          g.append("circle").attr("r", (k) => (k.kind === "wolf" ? 4.5 : k.kind === "split" ? 4.5 : 3.4))
             .attr("fill", (k) => (k.kind === "wolf" ? "#ffffff" : GOLD))
             .attr("stroke", tone("#0d1110", LIGHT.bg)).attr("stroke-width", 1.5);
           g.filter((k) => k.kind === "wolf").append("text").attr("class", "wolf-label").attr("text-anchor", "middle").text("Grey wolf");
+          g.filter((k) => k.kind === "split").append("text").attr("class", "split-label").attr("text-anchor", "middle").attr("dy", "-1em").text("Split from wolves");
           return g;
         })
         .attr("transform", (k) => {

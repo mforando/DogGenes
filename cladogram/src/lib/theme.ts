@@ -42,10 +42,10 @@ export const pick = (theme: Theme, dark: string, light: string) => (theme === "l
 
 /** Light-surface counterparts of the colors the charts draw with (the dark ones stay inline). */
 export const LIGHT = {
-  bg: "#f3f8f5",
-  raise: "#e5efea",
-  card: "#d9e6e0", // image placeholders, photo frames (was #1a211e)
-  rule: "#c7d9d0",
+  bg: "#fbfdfc",
+  raise: "#ecf3ef",
+  card: "#dde8e3", // image placeholders, photo frames (was #1a211e)
+  rule: "#bcd0c6",
   grid: "#d2e2da", // faint chart grid lines (was #1b2320 / #171e1b / #1c2420 / #18201c)
   band: "#dcebe4", // row hover bands (was #161d1a)
   ink: "#0d1f18", // bone-white ink becomes deep green-black, mirroring the dark ground
@@ -53,8 +53,8 @@ export const LIGHT = {
   muted: "#3e5f53",
   dim: "#9fb3aa", // labels that recede (was #4a524c / #3a423d / #2c3430)
   hi: "#04120d", // the brightest labels (was #fffaf0 / #ffffff)
-  gold: "#9c5800",
-  goldDim: "#b07400",
+  gold: "#b24e00",
+  goldDim: "#d06800",
   goldSoft: "rgba(232, 183, 74, 0.28)",
   ice: "#1f6a94", // the Ice Age blue (was #8fb3c9)
   theory: "#a03c8c", // "where it may have started" (was #c58fb8)

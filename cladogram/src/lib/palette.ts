@@ -33,7 +33,7 @@ export const CLADE_COLOR: Record<string, string> = {
 };
 
 /**
- * The same hues for light mode's surface (#f3f8f5). Each dark color is kept where it already
+ * The same hues for light mode's surface (#fbfdfc; tuned when it was #f3f8f5, so contrast only went up). Each dark color is kept where it already
  * reads at >= 3:1 against it (the WCAG minimum for graphics) and otherwise darkened in OKLCH
  * lightness only, so 14 of 23 are identical to the dark set. Adjacent normal-vision dE >= 25.7,
  * worst adjacent CVD dE 4.5; as in dark mode, families are also named, never color alone.

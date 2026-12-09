@@ -12,7 +12,7 @@ import { useTheme } from "@/lib/useTheme";
 import { dockCladeSender, dockPinner } from "@/lib/dockPin";
 import { hoverGate, STEP_CHANGE } from "@/lib/hoverGate";
 import { cladeMembers, cladeOf, cladeTipHtml, cladesOf, relatedClades, relatedToClade } from "@/lib/ringClades";
-import { GEOM, data as treeData, isLeaf, layout as treeLayout } from "@/lib/tree";
+import { GEOM, cladeNameRadius, data as treeData, isLeaf, layout as treeLayout } from "@/lib/tree";
 import { puppySwatchHtml } from "@/lib/puppyGlyph";
 import { getPanelFocus, panelBreed, subscribePanelFocus } from "@/lib/panelFocus";
 
@@ -58,7 +58,10 @@ const treePose = (() => {
       while (placed.some((p) => p.tier === tier && mid - half < p.hi && mid + half > p.lo)) tier++;
       placed.push({ lo: mid - half, hi: mid + half, tier });
       const prev = clades.get(sp.clade);
-      if (!prev || sp.a1 - sp.a0 > prev.a1 - prev.a0) clades.set(sp.clade, { ...sp, mid, tier });
+      // A name the tree moved out past long breed names (cladeNameRadius) glides from there: the
+      // extra radius rides along as a fraction of a tier (17px).
+      const lift = (cladeNameRadius(L.leaves, sp.clade, sp.a0, sp.a1) - GEOM.rCladeName) / 17;
+      if (!prev || sp.a1 - sp.a0 > prev.a1 - prev.a0) clades.set(sp.clade, { ...sp, mid, tier: tier + lift });
     }
     const pose = { byCode, clades };
     cache.set(ancestor, pose);

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
+import { setParams } from "@/lib/urlState";
 
 /**
  * The step read-out above a scroller's chart ("05 / 18 · Title"), as a button that opens a list
@@ -39,7 +40,7 @@ export default function StepMenu({ steps, active }: { steps: { id: string; title
     if (!el) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
-    history.replaceState(null, "", `#${steps[i].id}`);
+    setParams({ step: steps[i].id });
   };
 
   // Up and down arrows move through the list.

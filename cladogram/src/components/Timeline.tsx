@@ -23,8 +23,8 @@ const W = 1000;
 const H = 800;
 const AXIS_Y = 330;
 const LANE = 48;
-const X0 = 70;
-const X1 = 930;
+const X0 = 0; // the axis runs edge to edge; end labels and photos may hang just past it (svg overflow: visible)
+const X1 = W;
 const MODERN_SPAN = NOW - 1795; // years shown in the modern view
 // Refreshed when the chart is (re)built, so light mode gets its own set.
 let COLOR: Record<HistoryEvent["kind"], string> = { dog: "#e8b74a", wolf: "#8fb3c9", human: "#e9e2d0", theory: "#c58fb8" };
@@ -392,7 +392,8 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
 
   useEffect(() => {
     const svg = d3.select(host.current).select("svg");
-    svg.selectAll<SVGGElement, { code: string }>("g.mb, .tl-unknown > g")
+    // Photos (and their lines and axis dots, in the layer under them) of the breeds not named.
+    svg.selectAll<SVGGElement, { code: string }>("g.mb, .tl-unknown > g, .tl-stems > g")
       .classed("is-spot", (d) => d.code === spot)
       .classed("is-dim", (d) => spot !== null && d.code !== spot);
   }, [spot]);

@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment } from "react";
+import { useUrlState } from "@/lib/urlState";
 import Link from "next/link";
 import OUTLINES from "@/data/aboutOutlines.json";
 import { breedPath, hasBreedPage } from "@/lib/breedLinks";
@@ -28,10 +29,20 @@ export type AboutPhoto = {
  */
 export type OtherBreed = { name: string; lookalike: string };
 export type BreedPart = string | string[] | OtherBreed;
+/**
+ * A dog in the laptop "scene" (AboutScene): its picture's height as a share of the scene's (the
+ * dogs stand in a row on one ground line, spread across the page), and where its breed label goes.
+ */
+export type ScenePlace = {
+  h: number;
+  label: "right" | "left" | "below" | "above";
+  labelAt?: number;
+};
 export type AboutDog = {
   name: string;
   photo: AboutPhoto;
   breeds?: BreedPart[];
+  scene: ScenePlace;
 };
 type Outline = {
   w: number;
@@ -52,7 +63,7 @@ export default function AboutScroller({ dogs }: { dogs: AboutDog[] }) {
       <div className="about-stage" aria-hidden>
         {dogs.map(({ name, photo }, i) => (
           <div key={name} className={`about-frame${i === active ? " on" : ""}`}>
-            <DogPhoto p={photo} id={name.toLowerCase()} />
+            <DogPhoto p={photo} id={`s-${name.toLowerCase()}`} />
           </div>
         ))}
       </div>
@@ -75,6 +86,59 @@ export default function AboutScroller({ dogs }: { dogs: AboutDog[] }) {
     </div>
   );
 }
+
+/**
+ * Laptops: every dog on screen at once, standing in a row across the full page width. Hovering
+ * (or tabbing to) a dog brings it forward, fades the others and shows its name large in the
+ * corner; each dog has its breeds' LilPuppies dogs and names beside it.
+ */
+export function AboutScene({ dogs }: { dogs: AboutDog[] }) {
+  // ?dog=<name>: the dog highlighted (hovered, or opened from a shared link).
+  const [on, setOn] = useUrlState<string | null>("dog", null, (raw) => (dogs.some((d) => d.name === raw) ? raw : undefined), (v) => v ?? "");
+  const dog = dogs.find((d) => d.name === on);
+  return (
+    <div className={`about-scene${on ? " has-on" : ""}`}>
+      <div className="about-scene-name" aria-live="polite">
+        {dog ? (
+          <>
+            <p className="about-scene-big">{dog.name}</p>
+            <p className="about-scene-cap">{dog.photo.caption}</p>
+          </>
+        ) : (
+          <p className="about-scene-hint">Hover over a dog to meet them.</p>
+        )}
+      </div>
+      {dogs.map((d) => {
+        const sc = d.scene;
+        return (
+          <div
+            key={d.name}
+            className={`about-dog${on === d.name ? " on" : ""} label-${sc.label}`}
+            style={{ height: `calc(var(--scene-h) * ${sc.h})`, aspectRatio: aspect(d.photo) }}
+            tabIndex={0}
+            role="group"
+            aria-label={`${d.name}: ${d.photo.alt}`}
+            onFocus={() => setOn(d.name)}
+            onBlur={() => setOn(null)}
+          >
+            <DogPhoto p={d.photo} id={`c-${d.name.toLowerCase()}`} onHit={(hit) => setOn(hit ? d.name : null)} />
+            {d.breeds && (
+              <div className="about-dog-label" style={sc.labelAt != null ? { top: `${sc.labelAt * 100}%` } : undefined}>
+                <Breeds parts={d.breeds} />
+              </div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A photo's width over its height, as drawn (outline margin included). */
+const aspect = (p: AboutPhoto) => {
+  const o = (OUTLINES as Record<string, Outline>)[p.under ?? p.file];
+  return `${o.w + 2 * o.margin} / ${o.h + 2 * o.margin}`;
+};
 
 /** A dog's breed or mix: each breed's LilPuppies dog (in its family's color) and name. */
 function Breeds({ parts }: { parts: BreedPart[] }) {
@@ -143,7 +207,7 @@ function Breeds({ parts }: { parts: BreedPart[] }) {
 }
 
 /** One dog: the photo (over its pack, for William), a soft glow, then the outline on top. */
-function DogPhoto({ p, id }: { p: AboutPhoto; id: string }) {
+function DogPhoto({ p, id, onHit }: { p: AboutPhoto; id: string; onHit?: (hit: boolean) => void }) {
   const {
     w,
     h,
@@ -173,6 +237,8 @@ function DogPhoto({ p, id }: { p: AboutPhoto; id: string }) {
       />
       <image href={src(p.file)} width={w} height={h} />
       <path className="about-line" d={d} strokeWidth={1.6 / s} />
+      {/* The scene's hover target: the dog's own outline, not its whole picture. */}
+      {onHit && <path className="about-hit" d={d} onPointerEnter={() => onHit(true)} onPointerLeave={() => onHit(false)} />}
     </svg>
   );
 }

@@ -43,7 +43,7 @@ export const GEOM = {
 export const ANCESTOR = "ANC";
 export const ANCESTOR_BREED: Breed = { name: "Common ancestor (hypothetical)", clade: null };
 const ANCESTOR_NODE: RawNode = { id: 100000, t: "b", code: ANCESTOR, n: 0, s: [], main: true, frags: 1 };
-const ANCESTOR_WEIGHT = 80;
+const ANCESTOR_WEIGHT = 113; // about the same share of the ring as before the label room grew
 
 /** The fork where every dog breed splits from the nearest wolves (parent of the dogs' common ancestor). */
 const DOG_FORK = (() => {
@@ -61,8 +61,10 @@ const DOG_FORK = (() => {
 
 // Each labelled wedge gets angular room for its label plus room proportional to its
 // dogs; minor fragments of split breeds are unlabelled, so they only need their dogs.
+// The label share is large enough that even the narrowest neighbours sit ~12px apart on the
+// label circle, room for the 10.5px names (12px when highlighted) without touching.
 const leafWeight = (d: RawNode, showAncestor: boolean) =>
-  d.t !== "b" ? 0 : d.code === ANCESTOR ? (showAncestor ? ANCESTOR_WEIGHT : 0) : (d.main ? 7 : 2) + 0.75 * d.n;
+  d.t !== "b" ? 0 : d.code === ANCESTOR ? (showAncestor ? ANCESTOR_WEIGHT : 0) : (d.main ? 16 : 1.5) + 0.5 * d.n;
 const GAP = 0.012; // radians left open at the top of the ring
 
 /**
@@ -142,3 +144,23 @@ export function nodeIdOf(codes: string[]) {
   return mrca(base.nodes, codes)?.data.id ?? -1;
 }
 export const ringOrder = base.leaves.map((l) => (l.data as { code: string }).code);
+
+/** Width of a breed name per character at its largest (highlighted, 12px semibold), in px. */
+const LABEL_CHAR_W = 5.2;
+
+/**
+ * Radius for a family's name on the ring: rCladeName, unless a long breed name under the family's
+ * name (within its arc, centred on the family's span a0..a1) would reach it; then just that name
+ * moves out, clear of the longest one. Shared by the tree and the chords' glide from it.
+ */
+export function cladeNameRadius(leaves: TNode[], clade: string, a0: number, a1: number) {
+  const mid = (a0 + a1) / 2;
+  const half = (data.clades[clade].length * 7.4) / GEOM.rCladeName / 2 + 0.03;
+  let chars = 0;
+  for (const l of leaves) {
+    if (!isLeaf(l) || !l.data.main || l.a1 - l.a0 < 1e-6 || l.data.code === ANCESTOR) continue;
+    const d = Math.abs(((l.a - mid + 3 * Math.PI) % (2 * Math.PI)) - Math.PI);
+    if (d < half) chars = Math.max(chars, data.breeds[l.data.code]?.name.length ?? 0);
+  }
+  return Math.max(GEOM.rCladeName, GEOM.rLabel + chars * LABEL_CHAR_W + 8);
+}

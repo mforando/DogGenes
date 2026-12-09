@@ -18,10 +18,12 @@ import { LEVEL_BODIES } from "@/lib/levels";
 import Circos, { MORPH_MS, MORPH_OUT_DELAY } from "./Circos";
 import { ReplicaDetails, ReplicaExtras, ReplicaKey, useReplica } from "./CircosReplica";
 import ContinentGlobe from "./ContinentGlobe";
-import { CONTINENT_BREEDS, type Continent } from "@/lib/regions";
+import { CONTINENTS, CONTINENT_BREEDS, type Continent } from "@/lib/regions";
+import { getParams, setParams, useStepUrl } from "@/lib/urlState";
 import MotionToggle from "./MotionToggle";
 import PawPrint from "./PawPrint";
 import StepMenu from "./StepMenu";
+import ShareButton from "./ShareButton";
 import { DOCK_CLADE, DOCK_PIN, DOCK_UNPINNED } from "@/lib/dockPin";
 import { CladePanel } from "./CircosDetails";
 import { hoverGate, STEP_CHANGE } from "@/lib/hoverGate";
@@ -51,7 +53,7 @@ export default function Story() {
 
 function StoryBody() {
   const { level } = useReadingLevel();
-  const { active, stepRef } = useActiveStep();
+  const { active, entered, stepRef } = useActiveStep();
 
   const step = STEPS[active];
   // Hovering a breed photo in a step card highlights that breed in the chart on the right.
@@ -95,6 +97,8 @@ function StoryBody() {
   // While anything is pinned, other hovers leave the panel and the chart alone. See dockPin.ts.
   const [textPin, setTextPin] = useState<{ kind: "breed" | "clade"; id: string } | null>(null);
   const [chartPinned, setChartPinned] = useState(false);
+  // What a chart pinned (its pin key, e.g. "seg:BOX" or "clade:Terrier"), for the URL.
+  const [chartPinKey, setChartPinKey] = useState<string | null>(null);
   // A family hovered (or pinned) on either circle: its full "Family group" panel (desktop).
   const [chartClade, setChartClade] = useState<{ clade: string; pinned: boolean } | null>(null);
   const frozen = chartPinned || !!textPin;
@@ -137,8 +141,12 @@ function StoryBody() {
       if ((e as CustomEvent).detail === "text") return;
       setTextPin(null);
       setChartPinned(true);
+      setChartPinKey(dock.dataset.pinKey ?? null);
     };
-    const onUnpinned = () => setChartPinned(false);
+    const onUnpinned = () => {
+      setChartPinned(false);
+      setChartPinKey(null);
+    };
     const onClade = (e: Event) => setChartClade((e as CustomEvent<{ clade: string; pinned: boolean } | null>).detail);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setTextPin(null);
     dock.addEventListener(DOCK_PIN, onPin);
@@ -174,18 +182,75 @@ function StoryBody() {
     const t = setTimeout(() => setFlipOn(true), step.flipDelay);
     return () => clearTimeout(t);
   }, [step]);
-  // Links to steps that were merged into others (/tree/#rotate) land on the step that holds them now.
+  // ---------- shareable state in the URL ----------
+  // ?step=<id> follows the reader (old #step links and merged steps' ids land on the right step);
+  // the rest is the step's selection: pin=breed:<code>|clade:<family> (a name or chart pin),
+  // continent=<name> (the globe), and on the full chart pick=<code>, group=<family>, labels=0, tree=0.
+  const openedAt = useStepUrl(STEPS.map((s) => s.id), active, entered, STEP_ALIASES);
+  // The opening URL's selection, applied once the page has scrolled to its step (arriving at a
+  // step clears everything, so it has to wait until then).
+  const pending = useRef<URLSearchParams | null>(null);
+  const restored = useRef(false);
   useEffect(() => {
-    const go = () => {
-      const to = STEP_ALIASES[decodeURIComponent(window.location.hash.slice(1))];
-      if (!to) return;
-      history.replaceState(null, "", `#${to}`);
-      document.getElementById(to)?.scrollIntoView();
-    };
-    go();
-    window.addEventListener("hashchange", go);
-    return () => window.removeEventListener("hashchange", go);
+    pending.current = getParams();
   }, []);
+  useEffect(() => {
+    if (restored.current) return;
+    if (!openedAt) {
+      // No step in the URL: nothing to restore; start writing once the page is up.
+      if (pending.current && !pending.current.get("step")) restored.current = true;
+      return;
+    }
+    if (STEPS[active].id !== openedAt) return;
+    const p = pending.current;
+    restored.current = true;
+    if (!p) return;
+    const pin = p.get("pin");
+    if (pin && !phone) {
+      const [kind, id] = pin.split(":");
+      if (kind === "breed" && data.breeds[id]) setTextPin({ kind: "breed", id });
+      if (kind === "clade" && data.clades[id]) {
+        setTextPin({ kind: "clade", id });
+        setChartClade({ clade: id, pinned: true });
+      }
+    }
+    const c = p.get("continent");
+    if (c && step.continentGlobe && CONTINENTS.some((x) => x.name === c)) setContinent(c as Continent);
+    if (step.replica) {
+      const pick = p.get("pick");
+      if (pick) replica.onPick(pick);
+      const group = p.get("group");
+      if (group && !pick) replica.setGroupLock(group);
+      if (p.get("labels") === "0") replica.setNames(false);
+      if (p.get("tree") === "0") replica.setShowTree(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, openedAt]);
+  // Write the current selection back.
+  const pinParam = textPin
+    ? `${textPin.kind}:${textPin.id}`
+    : chartPinKey?.startsWith("clade:")
+      ? chartPinKey
+      : chartPinKey && data.breeds[chartPinKey.replace(/^seg:/, "")]
+        ? `breed:${chartPinKey.replace(/^seg:/, "")}`
+        : null;
+  const shareItem = (() => {
+    const [kind, id] = (pinParam ?? (replicaOn && replica.pick ? `breed:${replica.pick}` : "")).split(":");
+    if (kind === "clade" && data.clades[id]) return { kind: "clade" as const, id };
+    if (kind === "breed" && hasBreedPage(id)) return { kind: "breed" as const, id };
+    return null;
+  })();
+  useEffect(() => {
+    if (!restored.current) return;
+    setParams({
+      pin: pinParam,
+      continent: step.continentGlobe ? continent : null,
+      pick: replicaOn ? replica.pick : null,
+      group: replicaOn && !replica.pick ? replica.groupLock : null,
+      labels: replicaOn && !replica.names ? "0" : null,
+      tree: replicaOn && !replica.showTree ? "0" : null,
+    });
+  }, [pinParam, continent, step, replicaOn, replica.pick, replica.groupLock, replica.names, replica.showTree]);
   const pointed = photoHover ?? textBreed ?? (step.continentGlobe ? globeHover : null);
   // Desktop: whatever breed the reader points at in the step (a word, a photo, a globe dot)
   // pops out in the panel on the right, the same way; a family named in the text does too.
@@ -351,6 +416,8 @@ function StoryBody() {
                 />
               </div>
             </div>
+            {/* A pinned breed or family (or the breed picked on the full chart) can be shared. */}
+            {shareItem && <ShareButton kind={shareItem.kind} id={shareItem.id} step={step.id} />}
             {/* Chart tooltips show here, in a fixed panel, instead of following the pointer. */}
             <aside ref={tipDock} className="tip-dock" data-pinned={textPin ? "text" : undefined} data-text-hover={textHover || undefined} data-replica={replicaOn && dockWide ? "" : undefined} aria-live="polite" aria-label="Chart details">
               {replicaOn && dockWide ? (

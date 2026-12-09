@@ -8,6 +8,7 @@ import { BREEDS, EX, JOB_GROUPS, photoUrl } from "@/lib/explorer";
 import { cladeVar } from "@/lib/palette";
 import { Lv } from "@/lib/readingLevel";
 import { Term } from "./Hints";
+import { oneOf, useUrlState } from "@/lib/urlState";
 
 const fmt = d3.format(",");
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
@@ -112,8 +113,10 @@ function Drawer({
 
 export default function BreedExplorer() {
   // The photo mosaic is the opening view on every screen.
-  const [arrange, setArrange] = useState<Arrange>("mosaic");
-  const [showTree, setShowTree] = useState(true);
+  // Shareable in the URL: ?view=<arrangement>, tree=0 (no family tree over the clusters),
+  // q=<breed searched> and photo=<breed folder>:<n> (the photo open in the drawer).
+  const [arrange, setArrange] = useUrlState<Arrange>("view", "mosaic", oneOf(ARRANGE.map((a) => a.id)));
+  const [showTree, setShowTree] = useUrlState<boolean>("tree", true, (raw) => (raw === "0" ? false : undefined), (v) => (v ? "1" : "0"));
   const [size, setSize] = useState(22);
   // Phones: smaller photos in the grid views, so the wall is about a third as long to scroll
   // (the mosaic fits the screen at this size; the Size slider still works).
@@ -121,8 +124,18 @@ export default function BreedExplorer() {
     if (window.innerWidth < 700) setSize(14);
   }, []);
   const [loaded, setLoaded] = useState(0);
-  const [query, setQuery] = useState("");
-  const [sel, setSel] = useState<{ breed: number; photo: number } | null>(null);
+  const [query, setQuery] = useUrlState("q", "");
+  const [sel, setSel] = useUrlState<{ breed: number; photo: number } | null>(
+    "photo",
+    null,
+    (raw) => {
+      const i = raw.lastIndexOf(":");
+      const b = BREEDS.find((x) => x.path === raw.slice(0, i));
+      const n = Number(raw.slice(i + 1));
+      return b && Number.isInteger(n) && n >= 0 && n < b.files.length ? { breed: b.index, photo: n } : undefined;
+    },
+    (v) => (v ? `${BREEDS[v.breed].path}:${v.photo}` : ""),
+  );
 
   const spotlight = useMemo(() => {
     const q = query.trim().toLowerCase();

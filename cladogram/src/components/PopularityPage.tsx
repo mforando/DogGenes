@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { useUrlState } from "@/lib/urlState";
 import * as d3 from "d3";
 import raw from "@/data/akc.json";
 import { data } from "@/lib/tree";
@@ -318,7 +319,8 @@ const BY_NAME = new Map(D.breeds.map((b) => [b.name.toLowerCase(), b]));
 const NAMES = D.breeds.map((b) => b.name).sort((a, b) => a.localeCompare(b));
 
 function Lookup() {
-  const [q, setQ] = useState("Cane Corso");
+  // ?breed=<name>: the breed looked up.
+  const [q, setQ] = useUrlState("breed", "Cane Corso");
   const b = BY_NAME.get(q.trim().toLowerCase()) ?? null;
   const W = 480;
   const H = 200;
@@ -394,7 +396,8 @@ function Lookup() {
 // ---------------------------------------------------------------- page
 
 export default function PopularityPage() {
-  const [n, setN] = useState(10);
+  // ?top=20: how many ranks the chart shows.
+  const [n, setN] = useUrlState<number>("top", 10, (raw) => (raw === "20" ? 20 : raw === "10" ? 10 : undefined));
   const top5 = useMemo(() => D.breeds.filter((b) => b.r[LAST] && b.r[LAST]! <= 5).sort((a, b) => a.r[LAST]! - b.r[LAST]!), []);
   const lab = D.eras.find((e) => e.breed === "Labrador Retriever")!;
   return (

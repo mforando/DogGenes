@@ -52,7 +52,8 @@ L(
     <p>
       The middle is the <strong>oldest</strong> part. Scientists added the <B c="GDJK">golden jackal</B>, a wild cousin, to mark
       it. Next come <B c="WOLF">gray wolves</B>, dogs&rsquo; closest cousins. Then comes the <B c="BSJI">basenji</B>, a very old breed from
-      Africa. The closer a dog is to the edge, the newer its branch.
+      Africa. Follow one line outward and each branch came after the ones before it. But being near the edge
+      doesn&rsquo;t make a breed new: a line reaches the edge when lots of groups branched off it first, even long ago.
     </p>
   </>,
   <>
@@ -63,8 +64,9 @@ L(
     </p>
     <p>
       The tree is rooted on the <B c="GDJK">golden jackal</B>. <B c="WOLF">Gray wolves</B> resolve as the sister group to dogs (extant
-      relatives, not ancestors), and the <B c="BSJI">basenji</B> branches first among breeds. Depth from the root gives
-      relative, not absolute, order of divergence.
+      relatives, not ancestors), and the <B c="BSJI">basenji</B> branches first among breeds. Depth from the root orders
+      divergences only along a single lineage; across lineages it counts intervening nodes, which tracks sampling
+      density, not divergence time.
     </p>
   </>,
 );
@@ -214,7 +216,7 @@ L(
   "geography",
   <>
     <p>
-      Most breeds here come from Europe: 115 of 164. That&rsquo;s because the idea of an
+      Most of the breeds in this study come from Europe: 115 of the 164. That&rsquo;s because the idea of an
       official breed started in Britain. In most other places, dogs lived in villages and never
       got breed names.
     </p>
@@ -226,7 +228,7 @@ L(
   </>,
   <>
     <p>
-      The sample is ~70% European (115 of 164 populations with origins), a historical and
+      The sample is ~70% European (115 of the 164 sampled populations, by place of development), a historical and
       sampling artifact: the closed-studbook breed concept arose in Victorian Britain, and the
       dataset draws on European and North American registries. Most dogs worldwide are
       free-ranging village dogs.

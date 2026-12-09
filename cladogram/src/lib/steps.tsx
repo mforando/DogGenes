@@ -263,7 +263,9 @@ const BREED_STEPS: Step[] = [
         <p>
           The center is the oldest split, anchored by the <B c="GDJK">golden jackal</B>, a wild relative. Next
           come <B c="WOLF">gray wolves</B>, dogs&rsquo; closest living relatives, then the <B c="BSJI">basenji</B>, an ancient
-          African breed. The farther a branch sits from the center, the more recent the split.
+          African breed. Moving outward along any one line, each split came after the ones nearer the center.
+          But distance isn&rsquo;t a clock: a branch reaches farther out when more groups split off before it, so
+          crowded parts of the tree stretch toward the rim even when their splits are old.
         </p>
       </>
     ),
@@ -391,7 +393,8 @@ const BREED_STEPS: Step[] = [
     body: (
       <>
         <p>
-          About <strong>70 percent</strong> of the populations on the globe (115 of 164) are European. That
+          About <strong>70 percent</strong> of the breeds sampled in the study (115 of the 164 on the globe) were
+          developed in Europe. That
           reflects history more than biology. The idea of a breed, with a written standard and a
           closed studbook, began in Victorian Britain and spread through kennel clubs in Europe and
           North America, and the study drew mostly on breeds those clubs recognize. Most of the
