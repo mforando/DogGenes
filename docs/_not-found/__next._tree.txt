@@ -1,5 +1,5 @@
 :HL["/DogGenes/_next/static/chunks/0g4-7l39u2q-j.css","style"]
-:HL["/DogGenes/_next/static/chunks/3-5ep4hajejhg.css","style"]
+:HL["/DogGenes/_next/static/chunks/2y50-w-mxzoto.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"rdP1Ca_KYgQ0QQcTrMNau","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"geXAA15tKVayZrkanojLh","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

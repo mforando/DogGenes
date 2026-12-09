@@ -1,0 +1,60 @@
+1:"$Sreact.fragment"
+2:"/DogGenes/_next/static/chunks/01ds52k4lpoxd.js"
+3:I[23006,["$2"],"default"]
+4:"ReadingLevelProvider"
+5:I[83039,["$2"],"$4"]
+6:I[39756,["$2"],"default"]
+7:I[37457,["$2"],"default"]
+8:I[8745,["$2"],"default"]
+9:I[79520,["$2"],""]
+14:"/DogGenes/_next/static/chunks/3_-zuh3khut44.js"
+15:"/DogGenes/_next/static/chunks/2qshjyq11f_cs.js"
+16:"/DogGenes/_next/static/chunks/457rirxzi00ka.js"
+17:"/DogGenes/_next/static/chunks/27h0gzwg125as.js"
+18:"/DogGenes/_next/static/chunks/0ibjr20e2mgbw.js"
+19:"/DogGenes/_next/static/chunks/21olwdun3memp.js"
+1a:"/DogGenes/_next/static/chunks/02t8n1ma06hf5.js"
+1b:I[12180,["$2","$14","$15","$16","$17","$18","$19","$1a"],"default"]
+1c:I[97367,["$2"],"OutletBoundary"]
+1d:"$Sreact.suspense"
+20:"ViewportBoundary"
+21:I[97367,["$2"],"$20"]
+22:"MetadataBoundary"
+23:I[97367,["$2"],"$22"]
+:HL["/DogGenes/_next/static/chunks/0g4-7l39u2q-j.css","style"]
+:HL["/DogGenes/_next/static/chunks/2y50-w-mxzoto.css","style"]
+b:X
+e:X
+e:C
+13:[["children",{"s":"__PAGE__","h":160,"d":{"r":["$","$1","c",{"children":[["$","$L1b",null,{"kind":"breed","id":"BORD","step":"clades","title":"Where the Border Collie fits"}],[["$","script","script-0",{"src":"/DogGenes/_next/static/chunks/3_-zuh3khut44.js","async":true}],["$","script","script-1",{"src":"/DogGenes/_next/static/chunks/2qshjyq11f_cs.js","async":true}],["$","script","script-2",{"src":"/DogGenes/_next/static/chunks/457rirxzi00ka.js","async":true}],["$","script","script-3",{"src":"/DogGenes/_next/static/chunks/27h0gzwg125as.js","async":true}],["$","script","script-4",{"src":"/DogGenes/_next/static/chunks/0ibjr20e2mgbw.js","async":true}],["$","script","script-5",{"src":"/DogGenes/_next/static/chunks/21olwdun3memp.js","async":true}],["$","script","script-6",{"src":"/DogGenes/_next/static/chunks/02t8n1ma06hf5.js","async":true}]],["$","$L1c",null,{"children":["$","$1d",null,{"name":"Next.MetadataOutlet","children":"$@1e"}]}]]}],"p":"$@1f","v":null,"s":"$b"}}]]
+11:[["children",{"s":{"n":"slug","t":"d","k":"border-collie","s":[]},"h":65632,"d":{"r":["$","$1","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@12","v":"$e","s":"$b"},"c":"$Q13"}]]
+f:[["children",{"s":"breed","h":131168,"d":{"r":["$","$1","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@10","v":"$e","s":"$b"},"c":"$Q11"}]]
+c:[["children",{"s":"share","h":131168,"d":{"r":["$","$1","c",{"children":[null,["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}]}]]}],"p":"$@d","v":"$e","s":"$b"},"c":"$Qf"}]]
+0:{"t":{"t":{"s":"","h":131152,"d":{"r":["$","$1","c",{"children":[[["$","link","0",{"rel":"stylesheet","href":"/DogGenes/_next/static/chunks/0g4-7l39u2q-j.css","precedence":"next"}],["$","link","1",{"rel":"stylesheet","href":"/DogGenes/_next/static/chunks/2y50-w-mxzoto.css","precedence":"next"}],["$","script","script-0",{"src":"/DogGenes/_next/static/chunks/01ds52k4lpoxd.js","async":true}]],["$","html",null,{"lang":"en","className":"iJ-pAG_variable PbtS4q_variable _24soKW_variable","suppressHydrationWarning":true,"children":[["$","head",null,{"children":["$","script",null,{"dangerouslySetInnerHTML":{"__html":"try{if(localStorage.getItem(\"dg-theme\")===\"light\")document.documentElement.dataset.theme=\"light\"}catch(e){}"}}]}],["$","body",null,{"children":[["$","$L3",null,{}],["$","script",null,{"type":"application/ld+json","dangerouslySetInnerHTML":{"__html":"{\"@context\":\"https://schema.org\",\"@type\":\"WebSite\",\"name\":\"DogGenes\",\"url\":\"https://mforando.github.io/DogGenes/\",\"description\":\"Interactive stories about where dogs came from and how 161 breeds are related, built from the DNA of 1,355 dogs.\",\"inLanguage\":\"en\",\"author\":{\"@type\":\"Person\",\"name\":\"Mason Forando\",\"url\":\"https://www.linkedin.com/in/mforando/\"},\"publisher\":{\"@type\":\"Person\",\"name\":\"Mason Forando\",\"sameAs\":[\"https://www.linkedin.com/in/mforando/\"]}}"}}],["$","$L5",null,{"children":[["$","$L6",null,{"parallelRouterKey":"children","template":["$","$L7",null,{}],"notFound":[[["$","title",null,{"children":"404: This page could not be found."}],["$","div",null,{"style":{"fontFamily":"system-ui,\"Segoe UI\",Roboto,Helvetica,Arial,sans-serif,\"Apple Color Emoji\",\"Segoe UI Emoji\"","height":"100vh","textAlign":"center","display":"flex","flexDirection":"column","alignItems":"center","justifyContent":"center"},"children":["$","div",null,{"children":[["$","style",null,{"dangerouslySetInnerHTML":{"__html":"body{color:#000;background:#fff;margin:0}.next-error-h1{border-right:1px solid rgba(0,0,0,.3)}@media (prefers-color-scheme:dark){body{color:#fff;background:#000}.next-error-h1{border-right:1px solid rgba(255,255,255,.3)}}"}}],["$","h1",null,{"className":"next-error-h1","style":{"display":"inline-block","margin":"0 20px 0 0","padding":"0 23px 0 0","fontSize":24,"fontWeight":500,"verticalAlign":"top","lineHeight":"49px"},"children":404}],["$","div",null,{"style":{"display":"inline-block"},"children":["$","h2",null,{"style":{"fontSize":14,"fontWeight":400,"lineHeight":"49px","margin":0},"children":"This page could not be found."}]}]]}]}]],[]]}],["$","$L8",null,{}]]}],["$","$L9",null,{"src":"https://www.googletagmanager.com/gtag/js?id=G-C0J6DE3KL8","strategy":"afterInteractive"}],["$","$L9",null,{"id":"google-analytics","strategy":"afterInteractive","children":"\n            window.dataLayer = window.dataLayer || [];\n            function gtag(){dataLayer.push(arguments);}\n            gtag('js', new Date());\n\n            gtag('config', 'G-C0J6DE3KL8');\n          "}]]}]]}]]}],"p":"$@a","v":null,"s":"$b"},"c":"$Qc"},"h":{"r":["$","$1","h",{"children":[null,["$","$L21",null,{"children":[["$","meta","0",{"charSet":"utf-8"}],["$","meta","1",{"name":"viewport","content":"width=device-width, initial-scale=1"}],["$","meta","2",{"name":"theme-color","content":"#0d1110"}]]}],["$","$L23",null,{"children":[["$","div",null,{"hidden":true,"children":["$","$1d",null,{"name":"Next.Metadata","children":[["$","title","0",{"children":"Where the Border Collie fits | DogGenes"}],["$","meta","1",{"name":"description","content":"Find the Border Collie on a DNA family tree of 161 dog breeds: its branch, its place in the UK Rural family, and the breeds it shares DNA with."}],["$","meta","2",{"name":"application-name","content":"DogGenes"}],["$","link","3",{"rel":"author","href":"https://www.linkedin.com/in/mforando/"}],["$","meta","4",{"name":"author","content":"Mason Forando"}],["$","meta","5",{"name":"robots","content":"noindex, follow"}],["$","link","6",{"rel":"canonical","href":"https://mforando.github.io/DogGenes/share/breed/border-collie/"}],["$","meta","7",{"property":"og:title","content":"Where the Border Collie fits"}],["$","meta","8",{"property":"og:description","content":"Find the Border Collie on a DNA family tree of 161 dog breeds: its branch, its place in the UK Rural family, and the breeds it shares DNA with."}],"$L24","$L25","$L26","$L27","$L28","$L29","$L2a","$L2b","$L2c","$L2d","$L2e","$L2f","$L30","$L31"]}]}],null]}],"$L32"]}],"p":"$@33","v":null,"s":"$b"}},"a":"$@34","u":"$@35","b":"geXAA15tKVayZrkanojLh"}
+36:I[27201,["$2"],"IconMark"]
+1e:null
+24:["$","meta","9",{"property":"og:url","content":"https://mforando.github.io/DogGenes/share/breed/border-collie/"}]
+25:["$","meta","10",{"property":"og:site_name","content":"DogGenes"}]
+26:["$","meta","11",{"property":"og:locale","content":"en_US"}]
+27:["$","meta","12",{"property":"og:image","content":"https://mforando.github.io/DogGenes/og/share/breed/border-collie.jpg"}]
+28:["$","meta","13",{"property":"og:image:width","content":"1200"}]
+29:["$","meta","14",{"property":"og:image:height","content":"630"}]
+2a:["$","meta","15",{"property":"og:image:alt","content":"Where the Border Collie fits: Find the Border Collie on a DNA family tree of 161 dog breeds: its branch, its place in the UK Rural family, and the breeds it shares DNA with."}]
+2b:["$","meta","16",{"property":"og:type","content":"website"}]
+2c:["$","meta","17",{"name":"twitter:card","content":"summary_large_image"}]
+2d:["$","meta","18",{"name":"twitter:title","content":"Where the Border Collie fits"}]
+2e:["$","meta","19",{"name":"twitter:description","content":"Find the Border Collie on a DNA family tree of 161 dog breeds: its branch, its place in the UK Rural family, and the breeds it shares DNA with."}]
+2f:["$","meta","20",{"name":"twitter:image","content":"https://mforando.github.io/DogGenes/og/share/breed/border-collie.jpg"}]
+30:["$","link","21",{"rel":"icon","href":"/DogGenes/icon.svg?icon.0u8y5wcsqj8af.svg","sizes":"any","type":"image/svg+xml"}]
+31:["$","$L36","22",{}]
+32:["$","meta",null,{"name":"next-size-adjust","content":""}]
+b:300
+35:true
+b:C
+34:0
+12:"$undefined"
+10:"$undefined"
+d:"$undefined"
+a:"$undefined"
+33:"$undefined"
+1f:"$undefined"

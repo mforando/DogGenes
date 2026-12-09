@@ -1,5 +1,5 @@
 :HL["/DogGenes/_next/static/chunks/0g4-7l39u2q-j.css","style"]
-:HL["/DogGenes/_next/static/chunks/3-5ep4hajejhg.css","style"]
+:HL["/DogGenes/_next/static/chunks/2y50-w-mxzoto.css","style"]
 :HL["/DogGenes/_next/static/media/275b667d7e737185-s.p.28g3plnrcjyh3.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/DogGenes/_next/static/media/3f13fb507b6820d6-s.p.2z5t5bl_buaq4.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/DogGenes/_next/static/media/4a50b47c00ce09bf-s.p.0-zxmgh6g2ro_.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
@@ -11,8 +11,7 @@
 :HL["/DogGenes/_next/static/media/dcfedef55b10026d-s.p.40m0sdlh8l0dz.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/DogGenes/_next/static/media/e0a931a29160f048-s.p.3zs7wwnf5y2jy.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/DogGenes/_next/static/media/e40790affa2e2ddd-s.p.32qtc5gvtu4f4.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
-:HL["https://images.dog.ceo/breeds/cotondetulear/img_20160830_202631573.jpg","image",{"referrerPolicy":"no-referrer"}]
 3:[["children",{"s":"__PAGE__","h":160}]]
 2:[["children",{"s":{"n":"slug","t":"d","k":"coton-de-tulear","s":[]},"h":65632,"c":"$Q3"}]]
 1:[["children",{"s":"breeds","h":131168,"c":"$Q2"}]]
-0:{"b":"rdP1Ca_KYgQ0QQcTrMNau","t":{"t":{"s":"","h":131152,"c":"$Q1"}}}
+0:{"b":"geXAA15tKVayZrkanojLh","t":{"t":{"s":"","h":131152,"c":"$Q1"}}}
