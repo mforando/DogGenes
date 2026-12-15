@@ -71,7 +71,7 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
       .attr("role", "img")
       .attr("aria-label", "Timeline of dog history, from breeds created in the last 200 years back to the split with wolves 40,000 years ago.");
     const defs = svg.append("defs");
-    defs.append("clipPath").attr("id", "tl-plot").append("rect").attr("x", X0 - 16).attr("y", 0).attr("width", X1 - X0 + 40).attr("height", H);
+    defs.append("clipPath").attr("id", "tl-plot").append("rect").attr("x", X0 - 64).attr("y", 0).attr("width", X1 - X0 + 88).attr("height", H);
     const plot = svg.append("g").attr("clip-path", "url(#tl-plot)");
 
     // ---------- Ice Age band (deep view) ----------

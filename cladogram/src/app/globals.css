@@ -2344,6 +2344,8 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2
 .hint-dim.on { opacity: 1; }
 :root[data-theme="light"] .hint-dim { background: color-mix(in srgb, var(--bg) 85%, transparent); } /* light mode: wash the page out to its own background */
 body.hint-spot .hint[aria-expanded="true"] { position: relative; z-index: 45; }
+/* Phones: the steps' own layer would hold the word under the dimming, so it lifts while a word is open (the pinned chart still sits above the steps). */
+body.hint-spot .steps { z-index: auto; }
 body.hint-spot-chart .figure { z-index: 45; }
 @media (prefers-reduced-motion: reduce) { .hint-dim { transition: none; } }
 
@@ -2541,3 +2543,78 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
   --round-fade: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='2.2'/%3E%3C/filter%3E%3Crect x='5.5' y='5' width='149' height='80' rx='18' fill='%23000' filter='url(%23b)'/%3E%3C/svg%3E");
 }
 
+
+/* ---------- Evolution / Family Tree intros on phones: the animation gets its own space ---------- */
+/* Upright: the morph (or helix) fills the top of the screen above the heading and intro, and the
+   rings center on it. It takes whatever height the text leaves, so everything fits one screen.
+   Sideways: it takes a column to the right of the text instead of sitting behind it. The rings
+   are placed in the animation's grid area (an absolutely positioned grid child uses its area as
+   its containing block). */
+@media (max-width: 900px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
+  .hero-tree, .hero-history { align-items: stretch; }
+  .hero-tree .hero-inner, .hero-history .hero-inner { grid-area: text; align-self: end; min-width: 0; }
+  .hero-history .face-morph, .hero-tree .dna-helix { grid-area: vis; position: relative; left: auto; top: auto; transform: none; opacity: 1; justify-self: center; align-self: center; min-height: 0; }
+  .hero-history .face-morph { width: auto; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.55rem; }
+  .hero-history .face-ring { width: auto; height: calc(100% - 2.6rem); aspect-ratio: 1; flex: none; }
+  .hero-history .face-name { display: flex; position: static; transform: none; font-size: 0.72rem; }
+  .hero-tree .dna-helix { width: auto; height: 100%; aspect-ratio: 0.55; contain: size; } /* its pixel buffer mustn't size the row */
+  .hero-tree::after, .hero-history::after { grid-area: vis; top: calc(50% - 40vmax); left: calc(50% - 40vmax); right: auto; }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  .hero-tree, .hero-history {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(120px, 1fr) auto;
+    grid-template-areas: "vis" "text";
+    row-gap: 14px;
+    padding-bottom: 28px;
+  }
+  .hero-history .face-morph { width: 100%; contain: size; } /* the row takes what the text leaves; the circle fits in it */
+  .hero-history .face-ring { max-height: min(66vw, 340px); }
+  .hero-tree .dna-helix { max-height: min(100vw, 440px); }
+  .hero-tree .scroll-cue, .hero-history .scroll-cue { margin-top: 1.4rem; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .hero-tree, .hero-history {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "text vis";
+    column-gap: clamp(12px, 3vw, 32px);
+    padding-bottom: 52px; /* clear of the pause button */
+  }
+  /* Sized from the screen height: an auto column can't read a size off a percentage height. */
+  .hero-history .face-morph { height: auto; }
+  .hero-history .face-ring { height: auto; width: min(calc(100svh - 150px), 36vw); }
+  .hero-tree .dna-helix { height: calc(100svh - 110px); max-width: 30vw; }
+}
+/* Short upright phones: keep the animation, heading and intro on one screen by dropping the
+   extras (the citation is repeated in the footer and sources, the scroll cue is decoration). */
+@media (max-width: 900px) and (orientation: portrait) and (max-height: 760px) {
+  .hero-tree .cite, .hero-tree .scroll-cue, .hero-history .scroll-cue { display: none; }
+  .hero-tree .rotate-hint, .hero-history .rotate-hint { margin-top: 0.4rem; }
+  .hero-tree h1, .hero-history h1 { margin-bottom: 0.9rem; }
+}
+@media (max-width: 900px) and (orientation: portrait) and (max-height: 600px) {
+  .hero-tree .rotate-hint, .hero-history .rotate-hint { display: none; }
+  .hero-tree .dek, .hero-history .dek { font-size: 1rem; margin-bottom: 0; }
+  .hero-tree, .hero-history { padding-bottom: 20px; row-gap: 10px; }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  /* The rotate tip already invites the reader on; the scroll cue would only squeeze the animation. */
+  .hero-tree .scroll-cue, .hero-history .scroll-cue { display: none; }
+  /* The pause button sits in the animation's corner, never over the intro. */
+  .hero-tree .motion-toggle, .hero-history .motion-toggle { grid-area: vis; top: 0; bottom: auto; right: 0; }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  /* Upright phones: just the icon (the label stays for screen readers), so it clears the circle. */
+  .hero-tree .motion-toggle, .hero-history .motion-toggle { padding: 0; width: 32px; height: 32px; justify-content: center; }
+  .hero .motion-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+/* Sideways phones: the timeline has the full height beside the text, so it fits whole instead of
+   scrolling sideways (upright it is still wider than the screen and scrolls). */
+@media (max-height: 520px) and (orientation: landscape) {
+  .stage-timeline { align-items: center; }
+  .stage-timeline .timeline { overflow: visible; display: flex; align-items: center; justify-content: center; padding-left: 28px; }
+  .stage-timeline .timeline svg { width: 100%; height: auto; max-height: 100%; overflow: visible; } /* "Farming begins" hangs just past the left edge */
+}
+/* A word that is highlighted or open (a first tap on a touch screen has no hover) looks hovered. */
+.hint[aria-expanded="true"] { color: var(--gold); border-bottom-color: var(--gold); }

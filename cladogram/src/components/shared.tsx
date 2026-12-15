@@ -25,8 +25,13 @@ export function useMedia(query: string) {
 /** Phone-size screens in either orientation (a rotated phone is wide but short). */
 export const PHONE = "(max-width: 900px), (max-height: 520px) and (orientation: landscape)";
 
+/** Narrow screens where the chart is pinned above the steps (a sideways phone puts it beside them). */
+export const STACKED = "(max-width: 900px) and (orientation: portrait), (max-width: 900px) and (min-height: 521px)";
+
 /** Tracks which scroll step is crossing the reading line. */
 export function useActiveStep() {
+  // The reading line moves with the layout, so the observer is rebuilt when the phone turns.
+  const stacked = useMedia(STACKED);
   const [active, setActive] = useState(0);
   // Whether the reader has scrolled into the steps yet (the first step is active by default).
   const [entered, setEntered] = useState(false);
@@ -42,14 +47,14 @@ export function useActiveStep() {
         }
       },
       // On narrow screens the pinned figure covers the top half, so read steps lower down.
-      { rootMargin: window.innerWidth <= 900 ? "-72% 0px -26% 0px" : "-48% 0px -48% 0px" },
+      { rootMargin: stacked ? "-72% 0px -26% 0px" : "-48% 0px -48% 0px" },
     );
     refs.current.forEach((el) => el && io.observe(el));
     // The first step is active from the start, so reaching it changes nothing the observer reports
     // reliably: also count the reader as in the steps once the first one crosses the reading line.
     const check = () => {
       const first = refs.current[0];
-      if (first && first.getBoundingClientRect().top < window.innerHeight * (window.innerWidth <= 900 ? 0.74 : 0.52)) {
+      if (first && first.getBoundingClientRect().top < window.innerHeight * (stacked ? 0.74 : 0.52)) {
         setEntered(true);
         window.removeEventListener("scroll", check);
       }
@@ -60,7 +65,7 @@ export function useActiveStep() {
       io.disconnect();
       window.removeEventListener("scroll", check);
     };
-  }, []);
+  }, [stacked]);
   const stepRef = (i: number) => (el: HTMLElement | null) => {
     refs.current[i] = el;
   };

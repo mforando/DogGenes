@@ -57,6 +57,7 @@ export default function DnaHelix() {
       const R = W * 0.3; // helix radius
       const len = H * 0.8; // helix length
       const f = W * 2.4; // perspective focal length
+      const thin = Math.min(1, Math.max(0.45, W / 200)); // thinner strands when it's drawn small (phones)
       const spin = reduce ? 0.6 : t * 0.00035;
       type P = { x: number; y: number; z: number; s: number };
       const proj = (x: number, y: number, z: number): P => {
@@ -94,7 +95,7 @@ export default function DnaHelix() {
             z,
             draw: () => {
               ctx.strokeStyle = shade(col as unknown as number[], z);
-              ctx.lineWidth = 5 * p.s;
+              ctx.lineWidth = 5 * thin * p.s;
               ctx.lineCap = "round";
               ctx.beginPath();
               ctx.moveTo(p.x, p.y);
@@ -115,7 +116,7 @@ export default function DnaHelix() {
         items.push({
           z: z + 0.01,
           draw: () => {
-            ctx.lineWidth = 4.2 * ((p.s + q.s) / 2);
+            ctx.lineWidth = 4.2 * thin * ((p.s + q.s) / 2);
             ctx.lineCap = "butt";
             ctx.strokeStyle = shade(BASE[b1], p.z, 0.95);
             ctx.beginPath();
@@ -135,7 +136,7 @@ export default function DnaHelix() {
             draw: () => {
               ctx.fillStyle = shade(col as unknown as number[], n.z);
               ctx.beginPath();
-              ctx.arc(n.x, n.y, 5.2 * n.s, 0, Math.PI * 2);
+              ctx.arc(n.x, n.y, 5.2 * thin * n.s, 0, Math.PI * 2);
               ctx.fill();
             },
           });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as d3 from "d3";
 import { data } from "@/lib/tree";
 import { cladeColor } from "@/lib/palette";
@@ -37,6 +37,26 @@ export default function LineageTree({ code, onSelect }: { code: string; onSelect
   const zoomApi = useRef<{ by: (k: number) => void; reset: () => void } | null>(null);
 
   const theme = useTheme(); // rebuild when the light/dark switch changes
+  // Redraw when the box changes size (a phone turned sideways, a resized window): the tree is
+  // laid out in pixels for the box it was drawn in.
+  const [box, setBox] = useState("");
+  const drawnAt = useRef("");
+  useEffect(() => {
+    const el = host.current!;
+    let t = 0;
+    const ro = new ResizeObserver(() => {
+      window.clearTimeout(t);
+      t = window.setTimeout(() => {
+        const now = `${el.clientWidth}x${el.clientHeight}`;
+        if (now !== drawnAt.current) setBox(now);
+      }, 150);
+    });
+    ro.observe(el);
+    return () => {
+      ro.disconnect();
+      window.clearTimeout(t);
+    };
+  }, []);
   useEffect(() => {
     INK = tone("#e9e2d0", LIGHT.ink);
     MUTED = tone("#8a8a7f", LIGHT.muted);
@@ -63,6 +83,7 @@ export default function LineageTree({ code, onSelect }: { code: string; onSelect
 
     const W = el.clientWidth;
     const H = el.clientHeight;
+    drawnAt.current = `${W}x${H}`;
     d3.select(el).selectAll("svg").remove();
     const svg = d3.select(el).append("svg").attr("width", W).attr("height", H)
       .attr("role", "img")
@@ -229,7 +250,7 @@ export default function LineageTree({ code, onSelect }: { code: string; onSelect
       d3.select(el).selectAll("svg").remove();
       zoomApi.current = null;
     };
-  }, [code, theme]);
+  }, [code, theme, box]);
 
   const forks = lineage(code).length;
   return (

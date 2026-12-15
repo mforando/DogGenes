@@ -16,10 +16,19 @@ import { BreedFactsBlock } from "@/lib/breedFacts";
  * shows the glossary diagram and definition; `<Clade id="AsianSpitz">Asian spitz</Clade>`
  * highlights a whole family. A page opts in to the chart highlighting by wrapping its text
  * in a `HintProvider` with `onBreed` / `onClade`; without one the words still show their
- * pop-ups. Hover, keyboard focus or a tap opens a pop-up.
+ * pop-ups. Hover, keyboard focus or a click opens a pop-up. On a touch screen a first tap
+ * does what a hover would without the pop-up (the word lights up its breed or family on the
+ * chart); a second tap on the same word opens its pop-up and pins it (on pages that pin);
+ * a third tap, or a tap anywhere else, puts it away.
  */
 
-type Pop = { kind: "breed" | "term" | "clade"; id: string; rect: DOMRect };
+/** `peek`: a first tap on a touch screen, which highlights without showing the pop-up. */
+type Pop = { kind: "breed" | "term" | "clade"; id: string; rect: DOMRect; peek?: boolean };
+
+// When the last touch (or pen) press landed, so the focus and click it causes can tell a tap
+// from a mouse click or the keyboard.
+let touchAt = 0;
+const fromTouch = () => Date.now() - touchAt < 1000;
 
 const HintCtx = createContext<{
   open: (p: Pop) => void;
@@ -32,6 +41,8 @@ const HintCtx = createContext<{
   allowHover?: () => boolean;
   /** The word whose pop-up is open, for aria-expanded. */
   openId: string | null;
+  /** True while that word is only highlighted (first tap), its pop-up not yet shown. */
+  peeking: boolean;
 } | null>(null);
 
 export function HintProvider({
@@ -77,11 +88,19 @@ export function HintProvider({
       onClade?.(null);
     };
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && hide();
+    // A tap anywhere but a word or its pop-up puts it away (a tap doesn't always move focus).
+    const onDown = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") return;
+      const t = e.target as Element | null;
+      if (!t?.closest?.(".hint, .hint-pop")) hide();
+    };
     window.addEventListener("scroll", hide, { passive: true });
     window.addEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", onDown, true);
     return () => {
       window.removeEventListener("scroll", hide);
       window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", onDown, true);
     };
   }, [pop, onBreed, onClade]);
   const dockedKinds = docked.join(","); // a stable dependency (callers pass a fresh array)
@@ -97,10 +116,10 @@ export function HintProvider({
     return () => b.remove("hint-spot", "hint-spot-chart");
   }, [spotlight, pop, dockedKinds]);
   return (
-    <HintCtx.Provider value={{ open, close, onBreed, onClade, onPin, allowHover, openId: pop?.id ?? null }}>
+    <HintCtx.Provider value={{ open, close, onBreed, onClade, onPin, allowHover, openId: pop?.id ?? null, peeking: !!pop?.peek }}>
       {children}
       {spotlight && mounted && createPortal(<div className={`hint-dim${pop ? " on" : ""}`} aria-hidden />, document.body)}
-      {pop && !docked.includes(pop.kind) && typeof document !== "undefined" && createPortal(<HintPop pop={pop} />, document.body)}
+      {pop && !pop.peek && !docked.includes(pop.kind) && typeof document !== "undefined" && createPortal(<HintPop pop={pop} />, document.body)}
     </HintCtx.Provider>
   );
 }
@@ -146,8 +165,8 @@ function Trigger({ kind, id, className, label, children, focusable = true }: Tri
   const ctx = useHint();
   const ref = useRef<HTMLSpanElement>(null);
   if (!ctx) return <Standalone kind={kind} id={id} className={className} label={label} focusable={focusable}>{children}</Standalone>;
-  const enter = () => {
-    ctx.open({ kind, id, rect: ref.current!.getBoundingClientRect() });
+  const enter = (peek = false) => {
+    ctx.open({ kind, id, rect: ref.current!.getBoundingClientRect(), peek });
     if (kind === "breed") ctx.onBreed?.(id);
     if (kind === "clade") ctx.onClade?.(id);
   };
@@ -171,13 +190,25 @@ function Trigger({ kind, id, className, label, children, focusable = true }: Tri
           enter();
         } else if (e.key === "Escape") leave();
       }}
+      onPointerDown={(e) => {
+        if (e.pointerType !== "mouse") touchAt = Date.now();
+      }}
       onPointerEnter={(e) => e.pointerType === "mouse" && (ctx.allowHover?.() ?? true) && enter()}
       onPointerLeave={(e) => e.pointerType === "mouse" && leave()}
       onClick={() => {
+        if (fromTouch()) {
+          // Touch: highlight first, then the pop-up (and the pin), then put it away.
+          if (ctx.openId !== id) enter(true);
+          else if (ctx.peeking) {
+            enter();
+            ctx.onPin?.(kind, id);
+          } else leave();
+          return;
+        }
         enter();
         ctx.onPin?.(kind, id);
       }}
-      onFocus={enter}
+      onFocus={() => !fromTouch() && enter()} // a tap's focus waits for its click
       onBlur={leave}
     >
       {children}

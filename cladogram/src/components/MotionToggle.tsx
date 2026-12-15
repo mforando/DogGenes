@@ -18,7 +18,7 @@ export default function MotionToggle() {
       <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden>
         {paused ? <path d="M4 2.5v11l9-5.5z" fill="currentColor" /> : <path d="M4 2.5h3v11H4zM9 2.5h3v11H9z" fill="currentColor" />}
       </svg>
-      {paused ? "Play animation" : "Pause animation"}
+      <span className="motion-label">{paused ? "Play animation" : "Pause animation"}</span>
     </button>
   );
 }
