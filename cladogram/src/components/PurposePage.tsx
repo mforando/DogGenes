@@ -13,6 +13,7 @@ import { FAMILIES, PURPOSE_LEVELS, PURPOSE_NOTE, PURPOSES, SUMMARIES, type Purpo
 import { Lv, useReadingLevel } from "@/lib/readingLevel";
 import type { View } from "@/lib/steps";
 import { Term } from "./Hints";
+import JobScenes from "./JobScenes";
 
 const nameOf = (c: string) => data.breeds[c]?.name ?? c;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -40,6 +41,13 @@ export default function PurposePage() {
     (c: string) => famColor(s.families.find((f) => s.byFamily[f].includes(c))!),
     [s],
   );
+  // Where the job's breeds come from: under the facts, or (Puppy mode, no tree) a column of its own.
+  const map = (
+    <div className="job-map-wrap">
+      <h4>Where they come from</h4>
+      <JobMap codes={s.codes} colorOf={colorOf} hovered={hovered} onHover={hover} />
+    </div>
+  );
 
   return (
     <>
@@ -65,8 +73,10 @@ export default function PurposePage() {
                   guarding or companionship. Here all {total} breeds are classified by{" "}
                   <strong>original function</strong> and compared with their position in the{" "}
                   <Term id="dna">genomic</Term> phylogeny. Was each function selected once, within a single
-                  clade, or convergently in unrelated lineages? And which functional groups show the
-                  most recent admixture?
+                  clade, or convergently in unrelated lineages? A function whose breeds form one clade
+                  points to a single origin followed by divergence; one scattered across clades points to
+                  convergent selection from different regional stock. And which functional groups show
+                  the most recent admixture?
                 </>
               }
             >
@@ -80,13 +90,14 @@ export default function PurposePage() {
           <p className="pairs-tip">
             <Lv
               puppy="Each breed gets just one job here, from its history. Lots of breeds did more than one job, and many are mostly pets now."
-              pro="Function is reduced to one category per breed from standard breed histories (not part of the study); many breeds were multi-purpose, and many now serve mainly as companions."
+              pro={<>Function is reduced to one category per breed from standard breed histories (not part of the study); many breeds were multi-purpose, and many now serve mainly as companions, so the classification is a simplification of each breed&rsquo;s historical role.</>}
             >
               Jobs are simplified to one per breed, from standard breed histories. Many breeds
               did several jobs, and plenty are mostly companions today.
             </Lv>
           </p>
         </header>
+        <JobScenes />
 
         <section className="pairs-section" aria-labelledby="matrix-h">
           <h2 id="matrix-h">One job, many families</h2>
@@ -105,8 +116,8 @@ export default function PurposePage() {
                   Rows are functional categories; columns are the clades of the phylogeny, in tree
                   order. Dot area scales with the number of breeds in each function × clade cell. A
                   function distributed across many clades indicates convergent selection in
-                  unrelated lineages. Hover a cell, a function or a clade for its breeds; select a row
-                  to examine it below.
+                  unrelated lineages; the clades themselves are those of the study&rsquo;s phylogeny.{" "}
+                  Hover a cell, a function or a clade for its breeds; select a row to examine it below.
                 </>
               }
             >
@@ -143,18 +154,20 @@ export default function PurposePage() {
             ))}
           </div>
 
-          <div className="job-panel">
+          {/* Puppy mode leaves the tree out: the job's facts, map and photos get the room. */}
+          <div className={`job-panel${level === "puppy" ? " no-tree" : ""}`}>
+            {level !== "puppy" && (
             <div className="job-tree">
               <Cladogram view={view} selected={null} onSelect={noop} compact={phone} />
               <p className="job-tree-cap">
                 <Lv
-                  puppy={<>The {s.codes.length} {purpose.name.toLowerCase()} light up on the family tree.</>}
                   pro={<>The {s.codes.length} {purpose.name.toLowerCase()} highlighted on the neighbor-joining tree.</>}
                 >
                   The {s.codes.length} {purpose.name.toLowerCase()} lit up on the family tree.
                 </Lv>
               </p>
             </div>
+            )}
             <div className="job-info">
               <h3>{purpose.name}</h3>
               <p className="job-blurb">{blurb}</p>
@@ -167,7 +180,10 @@ export default function PurposePage() {
                   <dd>{pct(s.keptToThemselves)}</dd>
                 </div>
               </dl>
-              <p className="job-note">{note}</p>
+              <p className="job-note">
+                {note}
+                
+              </p>
               {s.topPair && (
                 <p className="job-pair">
                   <Lv
@@ -180,11 +196,10 @@ export default function PurposePage() {
                   </Lv>
                 </p>
               )}
-              <div className="job-map-wrap">
-                <h4>Where they come from</h4>
-                <JobMap codes={s.codes} colorOf={colorOf} hovered={hovered} onHover={hover} />
-              </div>
+              {level !== "puppy" && map}
             </div>
+            {/* Puppy mode: the map is its own column, between the facts and the photos. */}
+            {level === "puppy" && map}
             <div className="job-gallery" role="region" tabIndex={0} aria-label={`${purpose.name} breeds by family`}>
               <div className="job-masonry">
               {[...s.families].sort((a, b) => s.byFamily[b].length - s.byFamily[a].length).map((f) => (
@@ -235,7 +250,8 @@ export default function PurposePage() {
                   Recent admixture varies by function. For each category: the mean number of breeds{" "}
                   <em>outside the focal breed&rsquo;s clade</em> with which it shares long{" "}
                   <Term id="haplotype">IBD haplotypes</Term> above the study&rsquo;s threshold, a proxy for recent
-                  crossbreeding. Select a bar to examine that function.
+                  crossbreeding. Higher values mean a function&rsquo;s breeds were more often crossed with,
+                  or used to found, breeds in other lineages. Select a bar to examine that function.
                 </>
               }
             >
@@ -247,35 +263,6 @@ export default function PurposePage() {
           <MixingBars selected={sel} onSelect={setSel} />
         </section>
 
-        <section className="pairs-section" aria-labelledby="table-h">
-          <h2 id="table-h">All jobs at a glance</h2>
-          <div className="pair-table-wrap">
-            <table className="pair-table job-table">
-              <thead>
-                <tr>
-                  <th scope="col"><span className="th-pad">Job</span></th>
-                  <th scope="col" className="num"><span className="th-pad">Breeds</span></th>
-                  <th scope="col" className="num"><span className="th-pad">Dogs tested</span></th>
-                  <th scope="col" className="num"><span className="th-pad">Families</span></th>
-                  <th scope="col" className="num"><span className="th-pad">Outside ties per breed</span></th>
-                  <th scope="col" className="num"><span className="th-pad">Kept to themselves</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {SUMMARIES.map((x) => (
-                  <tr key={x.id} className={x.id === sel ? "is-sel" : ""} onClick={() => setSel(x.id)}>
-                    <td className="job-cell">{PURPOSES.find((p) => p.id === x.id)!.name}</td>
-                    <td className="num">{x.codes.length}</td>
-                    <td className="num">{x.dogs}</td>
-                    <td className="num">{x.families.length}</td>
-                    <td className="num">{x.crossPerBreed.toFixed(1)}</td>
-                    <td className="num">{pct(x.keptToThemselves)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
 
         <footer className="pairs-foot">
           <p>

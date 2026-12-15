@@ -3,18 +3,39 @@
 import { useEffect, useRef, useState } from "react";
 import faces from "@/data/faces.json";
 import { motionPaused, useMotionPaused } from "@/lib/motion";
+import { puppyGlyph } from "@/lib/puppyGlyph";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
-/** Which face (or which pair, mid-morph) is on screen at time t. */
-function labelAt(t: number) {
+/** Each face's breed code, for its LilPuppies dog beside the name. */
+const CODE: Record<string, string> = {
+  "Grey wolf": "WOLF",
+  "Golden Retriever": "GOLD",
+  "German Shepherd": "GSD",
+  "Siberian Husky": "HUSK",
+  Beagle: "BEAG",
+  Pug: "PUG",
+  "Border Collie": "BORD",
+  Boxer: "BOX",
+  "Pembroke Welsh Corgi": "PEMB",
+  Rottweiler: "ROTT",
+  "Bernese Mountain Dog": "BMD",
+};
+
+/**
+ * The one face named at time t, and how visible its name is. Mid-morph the old name fades out
+ * over the first half and the new one fades in over the second, so only one breed shows at once.
+ */
+function labelAt(t: number): { name: string; opacity: number } {
   const segs = faces.segments;
   let i = 0;
   while (i + 1 < segs.length && segs[i + 1].start <= t) i++;
   const s = segs[i];
-  if (s.kind === "hold") return s.name;
+  if (s.kind === "hold") return { name: s.name, opacity: 1 };
   const from = segs[(i - 1 + segs.length) % segs.length].name;
-  return `${from} → ${s.name}`;
+  const end = i + 1 < segs.length ? segs[i + 1].start : faces.duration;
+  const p = Math.min(1, Math.max(0, (t - s.start) / (end - s.start)));
+  return { name: p < 0.5 ? from : s.name, opacity: Math.abs(p - 0.5) * 2 };
 }
 
 /**
@@ -27,6 +48,7 @@ function labelAt(t: number) {
  */
 export default function FaceMorph() {
   const video = useRef<HTMLVideoElement>(null);
+  const nameEl = useRef<HTMLParagraphElement>(null);
   const [label, setLabel] = useState(faces.segments[0].name);
 
   // Holds on the current face while animation is paused (or reduced motion is on).
@@ -34,13 +56,20 @@ export default function FaceMorph() {
 
   useEffect(() => {
     const v = video.current!;
+    const show = (t: number, fade: boolean) => {
+      const l = labelAt(t);
+      setLabel(l.name); // React skips the render when the name hasn't changed
+      // The fade is set straight on the element each frame rather than through React state.
+      if (nameEl.current) nameEl.current.style.opacity = String(fade ? l.opacity : 1);
+    };
     if (paused || motionPaused()) {
       v.pause();
+      show(v.currentTime, false);
       return;
     }
     let raf = 0;
     const tick = () => {
-      setLabel(labelAt(v.currentTime));
+      show(v.currentTime, true);
       raf = requestAnimationFrame(tick);
     };
     // Play only while the opening section is on screen; off screen the video and its label
@@ -74,7 +103,8 @@ export default function FaceMorph() {
           aria-label="A grey wolf's face evolving into ten dog breeds and back"
         />
       </div>
-      <p className="face-name" aria-hidden>
+      <p ref={nameEl} className="face-name" aria-hidden>
+        {puppyGlyph(CODE[label]) && <span className="face-glyph">{puppyGlyph(CODE[label])}</span>}
         {label}
       </p>
     </div>

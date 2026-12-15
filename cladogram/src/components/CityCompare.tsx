@@ -236,12 +236,12 @@ export default function CityCompare() {
       <div className="nm-cards">
         <article className="nm-card">
           <h3>More Toronto</h3>
-          <p className="nm-cmeta">names Toronto uses far more than New York</p>
+          <p className="nm-cmeta"><Lv puppy="names Toronto dogs get a lot more often than New York dogs" pro="names over-represented in Toronto relative to New York">names Toronto uses far more than New York</Lv></p>
           <LiftBars items={T.vs.toronto} max={max} />
         </article>
         <article className="nm-card">
           <h3>More New York</h3>
-          <p className="nm-cmeta">names New York uses far more than Toronto</p>
+          <p className="nm-cmeta"><Lv puppy="names New York dogs get a lot more often than Toronto dogs" pro="names over-represented in New York relative to Toronto">names New York uses far more than Toronto</Lv></p>
           <LiftBars items={T.vs.nyc} max={max} />
         </article>
       </div>
@@ -249,7 +249,7 @@ export default function CityCompare() {
         <li>
           <Lv
             puppy={<><strong>Toronto&rsquo;s dog names sound Scottish and Irish.</strong> Angus, Finnegan, Murphy, Maggie and Molly are way more popular there, and so is a Canadian favorite: Maple! Lots of people in Toronto have Irish or Scottish families.</>}
-            pro={<><strong>Toronto names skew Scottish and Irish.</strong> Angus, Finnegan, Murphy, Maggie and Molly are strongly over-represented, as is the Canadian Maple, consistent with ancestry: ~1 in 12 Torontonians report Irish and ~1 in 13 Scottish origin, versus ~1 in 23 and ~1 in 200 New Yorkers.</>}
+            pro={<><strong>Toronto names skew Scottish and Irish.</strong> Angus, Finnegan, Murphy, Maggie and Molly are strongly over-represented, as is the Canadian Maple, consistent with ancestry: ~1 in 12 Torontonians report Irish and ~1 in 13 Scottish origin, versus ~1 in 23 and ~1 in 200 New Yorkers. This is an ecological correlation between two cities, not evidence about individual owners.</>}
           >
           <strong>Toronto&rsquo;s names sound Scottish and Irish.</strong> Angus, Finnegan,
           Murphy, Maggie and Molly all come out well ahead, and so does a Canadian original:

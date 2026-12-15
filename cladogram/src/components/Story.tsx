@@ -1,17 +1,14 @@
 "use client";
 
-import Link from "next/link";
-import { Children, Fragment, isValidElement, useCallback, useEffect, useMemo, useState, useRef, type ReactNode } from "react";
-import { breedPath, hasBreedPage } from "@/lib/breedLinks";
+import { Children, isValidElement, useCallback, useEffect, useMemo, useState, useRef, type ReactNode } from "react";
+import { hasBreedPage } from "@/lib/breedLinks";
 import Cladogram from "./Cladogram";
 import { STEPS, STEP_ALIASES } from "@/lib/steps";
-import { data, ringOrder } from "@/lib/tree";
+import { data } from "@/lib/tree";
 import { cladeVar } from "@/lib/palette";
-import { PHOTOS } from "@/lib/photos";
-import { CITATION, PHONE, RotateHint, SiteNav, Specimens, useActiveStep, useMedia } from "./shared";
+import { PHONE, SiteNav, Specimens, useActiveStep, useMedia } from "./shared";
 import Primer, { type TermId } from "./Primer";
 import GlossaryButton from "./GlossaryButton";
-import DnaHelix from "./DnaHelix";
 import { B, Clade, HintBody, HintProvider } from "./Hints";
 import { Lv, useReadingLevel } from "@/lib/readingLevel";
 import { LEVEL_BODIES } from "@/lib/levels";
@@ -20,10 +17,11 @@ import { ReplicaDetails, ReplicaExtras, ReplicaKey, useReplica } from "./CircosR
 import ContinentGlobe from "./ContinentGlobe";
 import { CONTINENTS, CONTINENT_BREEDS, type Continent } from "@/lib/regions";
 import { getParams, setParams, useStepUrl } from "@/lib/urlState";
-import MotionToggle from "./MotionToggle";
 import PawPrint from "./PawPrint";
 import StepMenu from "./StepMenu";
 import ShareButton from "./ShareButton";
+import PuppyStory from "./PuppyStory";
+import { StoryAppendix, StoryHero } from "./StoryParts";
 import { DOCK_CLADE, DOCK_PIN, DOCK_UNPINNED } from "@/lib/dockPin";
 import { CladePanel } from "./CircosDetails";
 import { hoverGate, STEP_CHANGE } from "@/lib/hoverGate";
@@ -48,7 +46,9 @@ function textClades(node: ReactNode, out = new Set<string>()): Set<string> {
 }
 
 export default function Story() {
-  return <StoryBody />;
+  // Puppy readers get their own, shorter story told with small family trees (PuppyStory.tsx).
+  const { level } = useReadingLevel();
+  return level === "puppy" ? <PuppyStory /> : <StoryBody />;
 }
 
 function StoryBody() {
@@ -329,46 +329,11 @@ function StoryBody() {
     return { shown: all.slice(0, 6), more: Math.max(0, all.length - 6) };
   }, [step, treeView]);
 
-  const cladeGroups = useMemo(() => {
-    const groups = new Map<string, string[]>();
-    for (const code of ringOrder) {
-      const b = data.breeds[code];
-      const key = b.clade ?? (code === "WOLF" || code === "GDJK" ? "_wild" : "_none");
-      const list = groups.get(key) ?? groups.set(key, []).get(key)!;
-      if (!list.includes(code)) list.push(code);
-    }
-    return [...groups];
-  }, []);
-
   return (
     <HintProvider onBreed={setTextBreed} onClade={setTextClade} onPin={pinText} allowHover={gate.ok} docked={phone ? [] : ["breed", "clade"]}>
       {/* Desktop: a breed or family named in the text pops out in the panel on the right; phones keep the small pop-up. */}
       <SiteNav />
-      <header className="hero">
-        <DnaHelix />
-        <div className="hero-inner">
-          <h1>
-            How to read <em>the dog&rsquo;s</em> family tree
-          </h1>
-          <p className="dek">
-            <Lv
-              puppy={<>In 2017, scientists checked the DNA of {data.stats.dogs.toLocaleString("en-US")} dogs from 161 breeds. Then they drew one giant family tree of all the breeds. It&rsquo;s tricky to read, so we&rsquo;ll go step by step.</>}
-              pro={<>Parker et&nbsp;al. (2017) genotyped {data.stats.dogs.toLocaleString("en-US")} dogs from 161 breeds at ~150,000 SNPs and inferred a bootstrapped neighbor-joining phylogeny, then quantified pairwise haplotype sharing to detect recent admixture. Scroll for a step-by-step reading of the tree and the sharing network.</>}
-            >
-              In 2017, scientists analyzed the DNA of {data.stats.dogs.toLocaleString("en-US")} dogs
-              from 161 breeds and drew a single family tree showing how the breeds are related. It
-              is elegant, and easy to misread. Here is how to read it, one step at a time. No
-              science background needed.
-            </Lv>
-          </p>
-          <p className="cite">{CITATION}</p>
-          <RotateHint />
-          <div className="scroll-cue" aria-hidden>
-            <span>scroll</span>
-          </div>
-        </div>
-        <MotionToggle />
-      </header>
+      <StoryHero />
 
       <Primer
         terms={GLOSSARY}
@@ -495,51 +460,7 @@ function StoryBody() {
 
       <ReplicaExtras r={replica} />
 
-      <section className="appendix" aria-labelledby="table-h">
-        <details>
-          <summary id="table-h">See every breed, grouped by family</summary>
-          <div className="clade-table">
-            {cladeGroups.map(([key, names]) => (
-              <div key={key} className="clade-col">
-                <h3>
-                  <i
-                    style={{
-                      background: key.startsWith("_") ? cladeVar(null, key === "_wild" ? "WOLF" : "") : cladeVar(key),
-                    }}
-                  />
-                  {key === "_wild" ? "Wild relatives" : key === "_none" ? "Loners (no clear family)" : data.clades[key]}
-                </h3>
-                <p>
-                  {names.map((c, j) => (
-                    <Fragment key={c}>
-                      {j > 0 && ", "}
-                      {hasBreedPage(c) ? <Link href={breedPath(c)}>{data.breeds[c].name}</Link> : data.breeds[c].name}
-                    </Fragment>
-                  ))}
-                </p>
-              </div>
-            ))}
-          </div>
-        </details>
-        <footer>
-          <p>
-            <Lv
-              puppy={<>Where this comes from: the family tree and shared-DNA data from a 2017 study by Parker and other scientists. Dogs of the same breed that group together are drawn as one wedge. We picked the colors ourselves.</>}
-              pro={<>Data: the neighbor-joining tree and pairwise IBD-sharing matrix from Parker et&nbsp;al. 2017. Following their figure, monophyletic groups of conspecific breed samples are collapsed to one wedge; for polyphyletic breeds only the largest fragment is labeled. Allele-sharing (IBS) distances were preferred over frequency-based statistics because the CanineHD SNPs were ascertained largely in the boxer, inflating its minor allele frequencies (MAF 0.351 versus 0.260 overall). The palette is ours.</>}
-            >
-            Where this comes from: the family tree and DNA-sharing data published by Parker
-            et&nbsp;al. in 2017. As in their chart, dogs of one breed that cluster together are
-            drawn as a single wedge; when a breed is split, only its largest piece is labeled. Colors
-            are ours.
-            </Lv> Dog photos for the {Object.keys(PHOTOS).length} breeds it covers come from
-            the free <a href="https://dog.ceo/dog-api/">Dog CEO API</a>.
-          </p>
-          <p className="next-page">
-            Up next: what each breed was bred to do.{" "}
-            <Link href="/purpose">See Bred for purpose →</Link>
-          </p>
-        </footer>
-      </section>
+      <StoryAppendix />
     </HintProvider>
   );
 }

@@ -134,7 +134,7 @@ function AiPanel({ q }: { q: Question }) {
         <p className="dg-ai-note">
           <Lv
             puppy={<>Nobody ever taught the AI what a {q.breed.name} looks like, so it had no chance on this one.</>}
-            pro={<>{q.breed.name} is not among the classifier&rsquo;s 120 ImageNet dog classes, so a correct top-1 prediction was impossible.</>}
+            pro={<>{q.breed.name} is not among the classifier&rsquo;s 120 ImageNet dog classes, so a correct top-1 prediction was impossible: a classifier can only output the labels it was trained on.</>}
           >
             The AI was never taught the {q.breed.name}, so it couldn&rsquo;t get this one right.
           </Lv>
@@ -409,6 +409,27 @@ export default function GamePage() {
         ) : null}
 
         <footer className="pairs-foot">
+          {/* Credits stay in full at every reading level; Puppy and Dog Genius add a line. */}
+          <Lv
+            puppy={
+              <p>
+                How the AI works: a computer program looked at more than a million pictures and
+                learned to name what&rsquo;s in them, including 120 kinds of dogs. It made its
+                guesses before you played, so it can&rsquo;t cheat. Easy uses the best-known breeds.
+              </p>
+            }
+            pro={
+              <p>
+                The model is a 50-layer residual network trained on the ImageNet
+                challenge set of 1,000 classes, which includes 120 dog breeds. Its accuracy here is
+                optimistic: the Stanford Dogs photos are drawn from ImageNet, so some predictions are
+                on images it saw in training rather than on held-out data, a form of train–test
+                leakage.
+              </p>
+            }
+          >
+            {null}
+          </Lv>
           <p>
             Photos: <a href="https://dog.ceo/dog-api/">Dog CEO API</a>, mostly from the Stanford Dogs dataset. The AI is a{" "}
             {G.model}, an image classifier trained on ImageNet, which includes 120 dog breeds; its guesses

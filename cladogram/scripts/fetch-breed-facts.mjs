@@ -210,6 +210,8 @@ async function facts(key, name, hint) {
     ht: measure(rows, "Height"),
     wt: measure(rows, "Weight"),
   };
+  // The site spells it "grey" throughout; "also known as the grey wolf or gray wolf" collapses to one name.
+  for (const k of ["a", "h", "o"]) if (out[k]) out[k] = out[k].replace(/grey (\w+) or gray \1/gi, "grey $1").replace(/\bgray\b/g, "grey").replace(/\bGray\b/g, "Grey");
   for (const k of Object.keys(out)) if (out[k] === undefined || out[k] === "") delete out[k];
   return out;
 }

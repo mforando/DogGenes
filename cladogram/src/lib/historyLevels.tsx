@@ -49,11 +49,14 @@ L(
   </>,
   <>
     <p>
-      Formal breeds date to the 19th century. Conformation shows (Newcastle upon Tyne, 1859), the
-      Kennel Club (1873) and the AKC (1884) introduced written standards and closed studbooks,
-      which halted gene flow between breeds and imposed strong selection on small founder groups.
-      Parker et al. call this the Victorian breed explosion; it is why most breeds are young,
-      homogeneous and sharply bounded.
+      Formal breeds are a 19th-century invention. The Kennel Club, founded in Britain in 1873
+      as the world&rsquo;s first national breed registry, and the clubs that followed it keep
+      written standards and <strong>studbooks</strong>: a dog is registered as purebred only if its
+      parents are. Closing a studbook ends gene flow into the breed, so
+      every later dog descends from a small founder group under strong selection. Parker et
+      al. call this the Victorian breed explosion; it is why most breeds are genetically young,
+      uniform within and sharply bounded from one another: most of the haplotype sharing within
+      each clade dates to the last 200 years.
     </p>
     <p>
       Plotted: study breeds with a documented founding date, from the <B c="JACK">Jack Russell terrier</B> (1819) to the <B c="AHRT">American hairless terrier</B>{" "}
@@ -83,8 +86,9 @@ L(
   <>
     <p>
       At Holocene scale the modern breeds collapse into the last two centuries. The dog is the
-      earliest domesticate, integrated into human communities before the Neolithic domestication
-      of livestock and cereals (~11,400 years ago).
+      earliest domesticate: it lived with hunter-gatherers thousands of years before the Neolithic
+      domestication of livestock and cereals (~11,400 years ago), and is the only animal known
+      to have been domesticated during the Pleistocene.
     </p>
     <p>
       A minority of breeds carry ancestry that predates the Victorian expansion. Those with
@@ -100,12 +104,12 @@ L(
   <>
     <p>
       Now go way back, to the Ice Age. Here&rsquo;s a surprise: dogs did <em>not</em> come from
-      the <B c="WOLF">gray wolves</B> we see today. They came from a <strong>group of Ice Age wolves that is gone
+      the <B c="WOLF">grey wolves</B> we see today. They came from a <strong>group of Ice Age wolves that is gone
       now</strong>. Dogs and wolves went separate ways between 40,000 and 27,000 years ago.
     </p>
     <p>
       Later it got so cold that most wolves died. The few that were left spread out again from
-      near Alaska. So today&rsquo;s <B c="WOLF">gray wolf</B> is a dog&rsquo;s cousin, not its great-grandparent.
+      near Alaska. So today&rsquo;s <B c="WOLF">grey wolf</B> is a dog&rsquo;s cousin, not its great-grandparent.
     </p>
     <p>
       Where did the first dogs live? Scientists still don&rsquo;t agree. Some say <strong>East
@@ -114,19 +118,21 @@ L(
   </>,
   <>
     <p>
-      Dogs do not descend from extant <em>Canis lupus</em>. Genome-wide data place their source in a{" "}
-      <strong>now-extinct Late Pleistocene wolf population</strong>, with divergence at
-      ~40,000–27,000 years ago (calibration-dependent). Wolves passed through a severe bottleneck
-      near the Last Glacial Maximum (~25,000 years ago), and a lineage expanding from Beringia
-      later replaced most others, so the <B c="WOLF">gray wolf</B> rooting the dog tree is a sister lineage, not an
-      ancestor.
+      Dogs do not descend from any living wolf population. In genome sequences, no extant wolf
+      population is closer to dogs than any other; dogs and wolves are instead sister lineages
+      that split from a <strong>now-extinct Late Pleistocene wolf population</strong>. A radiocarbon-dated,
+      35,000-year-old wolf genome from the Taimyr Peninsula calibrates the mutation clock and
+      puts that split ~40,000–27,000 years ago.
     </p>
     <p>
-      The geographic origin remains contested. Mitochondrial, Y-chromosome and nuclear analyses
-      have favored <strong>East Asia</strong>, <strong>Siberia</strong> and <strong>Europe</strong>, and some models invoke more
-      than one domestication. Ancient genomes from 72 wolves (Bergström et al. 2022) show that all
-      dogs derive mostly from an eastern source, with additional Southwest Asian wolf admixture in
-      dogs of Southwest Asia, Africa and southern Europe.
+      Wolves then passed through a severe bottleneck near the Last Glacial Maximum (~25,000 years
+      ago), and a lineage expanding out of Beringia replaced most others. So the <B c="WOLF">grey wolf</B>{" "}
+      rooting the dog tree is a sister lineage, not an ancestor.
+    </p>
+    <p>
+      Genomes from 72 ancient wolves show that all dogs derive mostly from an eastern
+      wolf source, with extra Southwest Asian wolf ancestry in dogs of Southwest Asia, Africa
+      and southern Europe: either two domestications or later gene flow from local wolves.
     </p>
   </>,
 );
@@ -148,16 +154,18 @@ L(
   <>
     <p>
       The earliest generally accepted dog remains are from <strong>Erralla, Spain</strong> (~17,500
-      years ago). At <strong>Bonn-Oberkassel</strong>, a juvenile dog that survived distemper was
-      interred with two humans ~14,200 years ago: the oldest undisputed joint burial, and
-      evidence of care.
+      years ago). At <strong>Bonn-Oberkassel</strong>, a juvenile dog was buried with two humans
+      ~14,200 years ago. Its teeth record a severe canine distemper infection at about 19–23
+      weeks that it survived for weeks, which would have required nursing: the oldest undisputed
+      joint burial, and evidence that people cared for dogs, not just used them.
     </p>
     <DigSites />
     <p>
-      Putative Paleolithic dogs from Goyet (~36,000 years) and Razboinichya Cave, Altai (~33,300
-      years) are dog-like but contested. Goyet&rsquo;s mitochondrial <Term id="dna">DNA</Term> is basal to modern dogs
-      and wolves, consistent with an extinct wolf lineage or a failed early domestication.
-      Unambiguously dog-like crania appear ~11,000 years ago.
+      Putative Paleolithic dogs from Goyet, Belgium (~36,000 years) and Razboinichya Cave,
+      Altai (~33,300 years) have shortened, broadened snouts, but whether these are dogs or
+      unusual wolves is disputed. Goyet&rsquo;s mitochondrial <Term id="dna">DNA</Term> falls outside both modern dogs and
+      wolves, consistent with an extinct wolf lineage or a failed early domestication.{" "}
+      Unambiguously dog-like skulls appear ~11,000 years ago.
     </p>
   </>,
 );
@@ -178,16 +186,17 @@ L(
   </>,
   <>
     <p>
-      Three non-exclusive models: a commensal pathway in which less fearful wolves exploited human
-      refuse and self-selected for tameness; a partnership with hunter-gatherers tracking the
-      same reindeer; and provisioning with surplus lean protein in Ice Age winters.
+      Three non-exclusive models compete. In the <strong>commensal</strong> pathway, less fearful wolves
+      exploited human refuse and selected themselves for tameness. In the <strong>partnership</strong> model,
+      wolves and hunter-gatherers hunted together and defended each other. In the <strong>provisioning</strong> model, people
+      fed wolves the lean meat they could not eat themselves in Ice Age winters, when a
+      protein-only diet is toxic to humans but not to wolves.
     </p>
     <p>
-      Selection scans are dominated by <strong>behavioral</strong> and metabolic loci: neural development,
-      catecholamine signaling, and fat and starch digestion (e.g. <em>AMY2B</em> copy number).
-      Structural variants near <em>GTF2I</em> and <em>GTF2IRD1</em>, in the region deleted in
-      Williams-Beuren syndrome, are associated with hypersociability. Mutual gaze raises oxytocin
-      in both dog and owner.
+      Genome scans comparing dogs with wolves find selection mostly on <strong>behavioral</strong> and
+      metabolic genes: neural development, and fat and starch digestion. Dogs carry extra copies
+      of <em>AMY2B</em>, the pancreatic amylase gene, an adaptation to starch from early farming.{" "}
+      And mutual gaze raises oxytocin in both dog and owner.
     </p>
   </>,
 );
@@ -209,17 +218,19 @@ L(
   </>,
   <>
     <p>
-      By the Pleistocene–Holocene transition (~11,700 years ago), ancient genomes resolve at
-      least <strong>five lineages</strong>: Levantine, Karelian, Baikal, ancient American and the New
-      Guinea singing dog. Pre-contact American dogs share a Siberian source, consistent with
-      dispersal alongside the first Americans.
+      Ancient dog genomes show that by the Pleistocene–Holocene transition (~11,700 years ago)
+      at least <strong>five lineages</strong> had already diverged: Levantine, Karelian, Baikal, ancient
+      American and the New Guinea singing dog. Early American dogs share an origin with
+      early Siberian dogs, and were almost entirely replaced after European contact.
     </p>
     <p>
       Breeds are recent formalizations of that structure, produced by a different regime: strong
-      artificial selection on a few traits, small founder groups and closed studbooks. The result
-      is long runs of homozygosity, high linkage disequilibrium and shallow, star-like
-      relationships among breeds, which makes breed trees poor analogues of species phylogenies.
-      The simulation contrasts the two regimes:
+      artificial selection on a few traits, small founder groups, closed studbooks and heavy use
+      of popular sires, which spreads one male&rsquo;s genes through a breed and reduces its genetic
+      diversity. The result is breeds that are uniform within and share recent
+      ancestry mostly with breeds of the same clade, which makes a breed tree a poor
+      analogue of a species phylogeny. The simulation contrasts the two
+      regimes:
     </p>
     <SelectionExplainer />
   </>,

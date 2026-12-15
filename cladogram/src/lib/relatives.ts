@@ -1,4 +1,5 @@
 import { data, isLeaf, layout, type TNode } from "./tree";
+import { PHOTOS } from "./photos";
 
 /** Approximate length of the dog genome in DNA letters (base pairs). */
 export const GENOME_BP = 2.4e9;
@@ -117,4 +118,46 @@ export function familyTree(code: string): FamilyNode | null {
     return { kind: "fork", confidence: (n.data as { bs: number }).bs, spine: false, children: kids.map(build) };
   };
   return build(top);
+}
+
+/** Branches nearest the breed drawn on its breed page's line to the wolf (each by one breed). */
+const NEAR_RUNGS = 4;
+/** Breeds outside its family it shares DNA with, drawn on that tree with dashed lines. */
+const OUT_PARTNERS = 4;
+
+/**
+ * The breed page's left-to-right tree: the breed, one breed for each of its nearest branches
+ * (labelled with how many breeds that branch holds), the breeds outside its family it shares the
+ * most DNA with (dashed lines), and the grey wolf at the far end. The deep forks in between merge
+ * into the branches shown; the tree's shape comes from the study's tree (FamilyTree, subtree.ts).
+ */
+export function wolfLine(code: string) {
+  const rungs = lineage(code);
+  if (!rungs.length) return null;
+  const partners = dnaRelatives(code)
+    .filter((d) => !d.sameFamily && d.code !== "WOLF" && d.code !== "GDJK")
+    .slice(0, OUT_PARTNERS);
+  const partnerSet = new Set(partners.map((d) => d.code));
+  const near = rungs.filter((r) => !r.wolf).slice(-NEAR_RUNGS); // rungs run from the wolf down to the breed
+  const codes = [code];
+  const notes: Record<string, string> = {};
+  for (const r of near) {
+    // A partner on this branch stands for it; otherwise its first breed with a photo does.
+    const rep = r.codes.find((c) => partnerSet.has(c)) ?? r.codes.find((c) => PHOTOS[c]) ?? r.codes[0];
+    if (!codes.includes(rep)) codes.push(rep);
+    const others = r.codes.filter((c) => !codes.includes(c) && !partnerSet.has(c)).length;
+    if (others && !partnerSet.has(rep)) notes[rep] = `+ ${others} more breed${others === 1 ? "" : "s"}`;
+  }
+  for (const d of partners) {
+    if (!codes.includes(d.code)) codes.push(d.code);
+    const share = `${d.pct < 1 ? d.pct.toFixed(1) : Math.round(d.pct)}% shared DNA`;
+    notes[d.code] = notes[d.code] ? `${share} · ${notes[d.code]}` : share;
+  }
+  codes.push("WOLF");
+  return {
+    codes,
+    notes,
+    links: partners.map((d) => [code, d.code] as const),
+    partners: partners.map((d) => d.code),
+  };
 }

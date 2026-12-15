@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useState } from "react";
 import FaceMorph from "./FaceMorph";
 import { HintProvider } from "./Hints";
 import Timeline from "./Timeline";
+import CampfireScene from "./CampfireScene";
 import { CITATION, RotateHint, SiteNav, useActiveStep } from "./shared";
 import { HISTORY_STEPS, STEP_ALIASES } from "@/lib/steps";
 import { HISTORY_LEVEL_BODIES } from "@/lib/historyLevels";
@@ -80,9 +80,13 @@ export default function HistoryStory() {
             {`Step ${active + 1} of ${HISTORY_STEPS.length}: ${step.title}. The timeline now shows this period.`}
           </p>
           <StepMenu steps={HISTORY_STEPS} active={active} />
-          <div className="figure-stage timeline-on">
+          <div className={`figure-stage timeline-on${step.scene ? " scene-on" : ""}`}>
             <div className="stage-timeline">
               <Timeline view={step.timeline!} spot={textBreed} />
+            </div>
+            {/* A step's illustration takes the timeline's place while that step is open. */}
+            <div className="stage-scene" aria-hidden={!step.scene}>
+              <CampfireScene show={!!step.scene} />
             </div>
           </div>
         </div>
@@ -111,11 +115,7 @@ export default function HistoryStory() {
         </div>
       </main>
 
-      <section className="appendix history-next" aria-label="Next page and sources">
-        <Link href="/tree" className="history-cta">
-          <span className="history-cta-kicker">Next</span>
-          <span className="history-cta-label">Next: how 161 breeds are related →</span>
-        </Link>
+      <section className="appendix history-next" aria-label="Sources">
         <footer>
           <p>
             Source: Wikipedia&rsquo;s{" "}

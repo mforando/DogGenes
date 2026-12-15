@@ -1,5 +1,6 @@
 "use client";
 
+import { B } from "./Hints";
 import { photoOf } from "@/lib/photos";
 import { agoLabel, ANCIENT_BREEDS } from "@/lib/history";
 
@@ -17,10 +18,13 @@ export default function AncientBreeds() {
           const url = photoOf(b.code);
           return (
             // One row per breed: photo, then name, origin and age over a one-line story.
+            // The photo and the name show the breed's card and light it up on the timeline.
             <li key={b.code} className="ancient-card">
-              {url ? <img src={url} alt={b.name} loading="lazy" referrerPolicy="no-referrer" /> : <span className="ancient-noimg" aria-hidden />}
+              <B c={b.code} className="ancient-photo" focusable={false}>
+                {url ? <img src={url} alt={b.name} loading="lazy" referrerPolicy="no-referrer" /> : <span className="ancient-noimg" aria-hidden />}
+              </B>
               <p className="ancient-name">
-                {b.name}
+                <B c={b.code}>{b.name}</B>
                 <span className="ancient-from">{b.from}</span>
               </p>
               <p className={`ancient-age${b.ago ? "" : " unknown"}`} title={b.dateNote}>

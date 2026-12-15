@@ -100,6 +100,11 @@ body::before {
 }
 .hero h1 em { font-style: italic; color: var(--gold); }
 .dek { font-size: var(--step-1); line-height: 1.45; font-weight: 300; max-width: 44rem; color: var(--ink); margin: 0 0 1.6rem; }
+/* Evolution and Family Tree intros: a smaller heading and intro so the heading, intro, citation and scroll cue fit one
+   screen. Placed before the short-landscape rules so those still win there. */
+.hero-tree, .hero-history { padding-top: 88px; } /* on short screens the taller intro would otherwise slide under the nav */
+.hero-tree h1, .hero-history h1 { font-size: clamp(2.15rem, 1.2rem + 3.8vw, 4.7rem); margin-bottom: 1.5rem; max-width: 45rem; text-wrap: balance; } /* a touch wider than the intro: "From Ice Age wolves" needs it to stay on two lines */
+.hero-tree .dek, .hero-history .dek { font-size: clamp(1.1rem, 1rem + 0.45vw, 1.4rem); max-width: 40rem; }
 .cite { font-size: 0.88rem; color: var(--ink-3); max-width: 44rem; border-left: 1px solid var(--rule); padding-left: 1rem; }
 .scroll-cue {
   margin-top: 3rem;
@@ -200,12 +205,12 @@ body::before {
   height: 1.25em;
   margin-right: 0.45em;
   vertical-align: -0.28em;
-  color: var(--ink-3);
+  color: #ea5f31;
   transform: rotate(-16deg);
   transition: color .5s ease;
 }
 .step-paw-end { margin: 0 0 0 0.45em; transform: rotate(16deg); }
-.step.is-active .step-paw { color: var(--gold); animation: paw-press .55s cubic-bezier(.2,.7,.2,1) both; }
+.step.is-active .step-paw { color: #ea5f31; animation: paw-press .55s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes paw-press {
   from { scale: 0.55; }
   60% { scale: 1.12; }
@@ -265,7 +270,7 @@ body::before {
   width: 100%;
 }
 .sel-note { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin: 0.3rem 0 0; color: var(--ink-2); }
-.sel-note i, .clade-col h3 i, .tip-clade i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
+.sel-note i, .tip-clade i { width: 10px; height: 10px; border-radius: 2px; display: inline-block; flex: none; }
 .sel-note button {
   margin-left: auto;
   font: inherit;
@@ -366,18 +371,9 @@ body::before {
 
 /* ---------- appendix ---------- */
 .appendix { padding: 4rem var(--gutter) 5rem; border-top: 1px solid var(--rule); }
-.appendix summary {
-  font-family: var(--font-display);
-  font-size: var(--step-1);
-  cursor: pointer;
-  list-style: none;
-}
-.appendix summary::before { content: "+ "; color: var(--gold); }
-.appendix details[open] summary::before { content: "− "; }
-.clade-table { columns: 3 18rem; column-gap: 2.5rem; margin-top: 2rem; }
-.clade-col { break-inside: avoid; margin-bottom: 1.4rem; }
-.clade-col h3 { font-family: var(--font-label); font-weight: 600; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 0.3rem; display: flex; align-items: center; gap: 0.5rem; }
-.clade-col p { margin: 0; color: var(--ink-2); font-size: 0.95rem; }
+.appendix-link { margin: 0; font-family: var(--font-display); font-size: var(--step-1); }
+.appendix-link a { color: var(--ink); text-decoration: none; }
+.appendix-link a:hover, .appendix-link a:focus-visible { color: var(--gold); text-decoration: underline; text-underline-offset: 0.2em; }
 .appendix footer { margin-top: 3rem; max-width: 52rem; font-size: 0.88rem; color: var(--ink-3); }
 
 /* ---------- small screens: figure pinned on top, cards scroll over ---------- */
@@ -413,9 +409,8 @@ body::before {
 .site-nav a { color: var(--ink-2); text-decoration: none; padding: 0.2rem 0; border-bottom: 1px solid transparent; }
 .site-nav a:hover { color: var(--ink); }
 .site-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--gold); }
-.next-page, .next-inline { font-family: var(--font-label); }
-.next-page a, .next-inline a, .replica a { color: var(--gold); text-decoration: none; border-bottom: 1px solid var(--gold-dim); }
-.next-page { margin-top: 1.5rem; font-size: 1rem; color: var(--ink-2); }
+.next-inline { font-family: var(--font-label); }
+.next-inline a, .replica a { color: var(--gold); text-decoration: none; border-bottom: 1px solid var(--gold-dim); }
 .hero-circos {
   background:
     radial-gradient(60vmax 60vmax at 80% 35%, rgba(223, 101, 151, 0.10), transparent 60%),
@@ -794,6 +789,23 @@ body::before {
 .job-tree .cladogram { flex: 1; min-height: 0; }
 .job-tree .cladogram svg { max-height: 100%; }
 .job-tree-cap { font-family: var(--font-label); font-size: 0.82rem; color: var(--ink-3); text-align: center; margin: 0.4rem 0 0; }
+/* Puppy mode: no tree, so the job's facts, its map (a column of its own, in the middle) and the
+   photo gallery share the width, the gallery with bigger photos. Narrower screens put the map
+   under the facts; phones keep their single column. */
+@media (min-width: 901px) {
+  .job-panel.no-tree { grid-template-columns: minmax(280px, 1fr) minmax(280px, 1fr) minmax(0, 1.5fr); }
+  .job-panel.no-tree > .job-map-wrap { margin-top: 0; position: sticky; top: 1rem; }
+  .job-panel.no-tree .job-gallery { grid-column: auto; height: var(--job-h); overflow-y: auto; --thumb: 92px; }
+  .job-panel.no-tree .job-masonry { columns: 300px 2; }
+  .job-panel.no-tree .job-gallery section { display: block; max-width: none; }
+  .job-panel.no-tree .job-gallery li > span:last-child { font-size: 0.7rem; }
+}
+@media (min-width: 901px) and (max-width: 1180px) {
+  .job-panel.no-tree { grid-template-columns: minmax(280px, 1fr) minmax(0, 1.5fr); grid-template-areas: "info gallery" "map gallery"; }
+  .job-panel.no-tree > .job-info { grid-area: info; }
+  .job-panel.no-tree > .job-map-wrap { grid-area: map; position: static; margin-top: 1.2rem; }
+  .job-panel.no-tree > .job-gallery { grid-area: gallery; }
+}
 .job-info h3 { font-family: var(--font-display); font-weight: 500; font-size: var(--step-1); margin: 0 0 0.3rem; color: var(--gold); }
 .job-blurb { color: var(--ink-2); margin: 0 0 1rem; }
 .job-stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin: 0 0 1.1rem; font-family: var(--font-label); }
@@ -829,12 +841,6 @@ body::before {
 .mb-tick { fill: var(--ink-3); }
 .mb-axis { font-family: var(--font-label); font-size: 12px; fill: var(--ink-3); }
 .mb-row:hover .mb-bar { filter: brightness(1.25); }
-.job-table { min-width: 640px; }
-.job-table th { padding: 0.75rem 0.8rem; }
-.job-table tbody tr { cursor: pointer; }
-.job-table tr.is-sel td { background: rgba(232, 183, 74, 0.07); color: var(--ink); }
-.job-table tr.is-sel .job-cell { color: var(--gold); }
-.job-cell { color: var(--ink); }
 @media (max-width: 1180px) and (min-width: 901px) {
   .job-panel { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
   .job-gallery { grid-column: 1 / -1; height: auto; overflow: visible; }
@@ -1516,7 +1522,7 @@ body::before {
 .cd-clade-list li { grid-template-columns: minmax(0, 1fr) 2.6rem 3.8rem; }
 .circos .codes text.clickable { cursor: pointer; }
 
-/* ---------- reading level toggle (Puppy / Adult / Dog Genius) ---------- */
+/* ---------- reading level toggle (Puppy / Adult) ---------- */
 .level-toggle .level-emoji { margin-left: 0.3em; }
 .level-toggle { display: inline-flex; background: rgba(13, 17, 16, 0.92); border: 1px solid var(--rule); border-radius: 999px; padding: 3px; gap: 2px; font-family: var(--font-label); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35); }
 .level-toggle button { font: inherit; font-size: 0.8rem; color: var(--ink-2); background: none; border: 0; border-radius: 999px; padding: 0.35rem 0.75rem; cursor: pointer; white-space: nowrap; }
@@ -1593,11 +1599,15 @@ body::before {
 @media (max-width: 760px) { .dna-helix { opacity: 0.35; } }
 
 /* ---------- history header: wolf-to-dog face morph at the center of the rings ---------- */
-.face-morph { position: absolute; z-index: 0; left: calc(100% - 22vmax); top: 26vmax; transform: translate(-50%, -50%); width: 24vmax; display: grid; justify-items: center; gap: 1rem; pointer-events: none; }
+/* The box is just the circle, centered on the rings' center (the name hangs below it, outside the box). */
+.face-morph { position: absolute; z-index: 0; left: calc(100% - 22vmax); top: 26vmax; transform: translate(-50%, -50%); width: 24vmax; pointer-events: none; }
 .face-ring { position: relative; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1px rgba(236, 229, 211, 0.25), 0 0 0 10px rgba(236, 229, 211, 0.04), 0 20px 60px rgba(0, 0, 0, 0.55); background: #0a0d0c; }
 .face-ring video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.face-name { margin: 0; font-family: var(--font-label); font-size: 0.8rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); text-align: center; min-height: 1.3em; }
-@media (max-width: 760px) { .face-morph { width: 46vw; top: 30vmax; opacity: 0.4; } .face-name { display: none; } }
+.face-name { position: absolute; top: calc(100% + 1rem); left: 50%; transform: translateX(-50%); white-space: nowrap; margin: 0; font-family: var(--font-label); font-size: 0.8rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); text-align: center; min-height: 1.3em; }
+.face-name { display: flex; align-items: center; gap: 0.55rem; }
+/* The current breed's LilPuppies dog, in the label's gold, before its name. */
+.face-glyph { font-family: "LilPuppies"; font-size: 2.4em; line-height: 1; letter-spacing: 0; text-transform: none; }
+@media (max-width: 760px) { .face-morph { width: 46vw; opacity: 0.4; } .face-name { display: none; } }
 
 /* ---------- interactive words in the text (components/Hints.tsx) ---------- */
 .hint { cursor: help; border-bottom: 1px dotted var(--gold-dim); text-decoration: none; transition: color .15s ease, border-color .15s ease, background-color .15s ease; outline: none; border-radius: 1px; }
@@ -1843,10 +1853,6 @@ body::before {
   .mb-name { font-size: 15px; }
   .mb-val, .mb-tick { font-size: 13.5px; }
   /* The jobs table: six columns fit when the padding and type tighten up. */
-  .job-table { min-width: 0; font-size: 0.78rem; }
-  .job-table th, .job-table td { padding: 0.5rem 0.35rem; }
-  .job-table th .th-pad { letter-spacing: 0.04em; font-size: 0.62rem; }
-  .job-table td:first-child, .job-table th:first-child { padding-left: 0.55rem; }
 }
 
 /* ---------- phones: most popular breeds ---------- */
@@ -1938,14 +1944,17 @@ body::before {
 .bp-photo figcaption { font-family: var(--font-label); font-size: 0.72rem; color: var(--ink-3); margin-top: 0.4rem; }
 .bp-photo figcaption a, .bp-src a, .bp-more a { color: var(--ink-2); }
 .bp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.2rem clamp(1.5rem, 4vw, 3rem); }
-.bp-grid section { border-top: 1px solid var(--rule); padding-top: 1rem; }
+.bp-grid section { border-top: 1px solid var(--rule); padding-top: 1rem; min-width: 0; }
 .bp-grid .bp-wide { grid-column: 1 / -1; }
+.bp-line .ftree { max-width: 52rem; margin-top: 0.6rem; } /* the breed's line back to the wolf (FamilyTree) */
+@media (max-width: 700px) { .bp-line .ftree { overflow-x: auto; justify-content: flex-start; } .bp-line .ftree svg { min-width: 600px; } } /* phones: readable labels, scrolled sideways */
 .bp-grid h2 { font-family: var(--font-display); font-size: var(--step-1); font-weight: 500; margin: 0 0 0.4rem; }
 .bp-note { color: var(--ink-2); font-size: 0.95em; margin: 0 0 0.8rem; }
 .bp-list { list-style: none; margin: 0; padding: 0; }
 .bp-list li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.35rem 0; border-bottom: 1px dashed var(--rule); }
 .bp-link { color: var(--ink); text-decoration: none; display: inline-flex; align-items: center; gap: 0.45em; }
 .bp-link i { width: 0.6em; height: 0.6em; border-radius: 2px; flex: none; }
+.bp-link .pup-swatch { width: 1.6em; text-align: center; } /* each breed's LilPuppies dog, in its family's colour, in a fixed slot so names line up */
 a.bp-link:hover { color: var(--gold); }
 .bp-meta { font-family: var(--font-label); font-size: 0.8rem; color: var(--ink-3); white-space: nowrap; }
 .bp-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; }
@@ -2109,7 +2118,6 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2
 :root[data-theme="light"] .share-bar, :root[data-theme="light"] .cd-bar, :root[data-theme="light"] .ex-loadbar, :root[data-theme="light"] .pop-erabar { background: #d2e2da; }
 :root[data-theme="light"] .nm-card.has-photo .nm-chead { background: var(--bg-raise); }
 :root[data-theme="light"] .sel-ring { background: #9fb3aa; }
-:root[data-theme="light"] .job-table tr.is-sel td { background: rgba(232, 183, 74, 0.13); }
 :root[data-theme="light"] .pm-row:hover .pm-band { fill: #dcebe4; }
 :root[data-theme="light"] .pm-row.is-selected .pm-band { fill: rgba(232, 183, 74, 0.26); stroke: rgba(232, 183, 74, 0.9); }
 :root[data-theme="light"] .pm-n { fill: #fff; }
@@ -2147,7 +2155,6 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2
 /* Links and the active-page underline keep the dark theme's gold rule. */
 :root[data-theme="light"] .site-nav a[aria-current="page"] { border-bottom-color: #e8b74a; }
 :root[data-theme="light"] .step.is-active .card { border-color: #e8b74a; }
-:root[data-theme="light"] .job-table tr.is-sel .job-cell { color: #874d00; }
 
 /* Wide screens (kept last, so it wins over the light theme's card shadow): the hover panel beside the chart is open space, not a card. It takes the
    full height of the stage and whatever width the circle doesn't need, with no border,
@@ -2330,7 +2337,7 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2
 .about-scene-hint { font-family: var(--font-label); font-size: 0.9rem; color: var(--ink-3); margin: 0; }
 @media (prefers-reduced-motion: reduce) { .about-dog { transition: none; } .about-dog.on { transform: none; } }
 
-/* Spotlight on a word in the step text (HintProvider `spotlight`, the Evolution page for now): a dark
+/* Spotlight on a word in the step text (HintProvider `spotlight`: Evolution and the Puppy family tree): a dark
    layer over the page, the same colour everywhere (behind the chart too); the word, its card and,
    for a breed, the timeline's marks stay above it. */
 .hint-dim { position: fixed; inset: 0; z-index: 40; background: rgba(5, 8, 7, 0.82); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
@@ -2351,41 +2358,42 @@ body.hint-spot-chart .figure { z-index: 45; }
 @media (prefers-reduced-motion: reduce) { .cladogram .split-pulse { animation: none; } }
 
 /* ---------- Page scrollbar: the thumb is a dog bone ----------
-   Each end is a small SVG (two rounded lobes with a notch between them, flaring into the shaft),
-   and the shaft between them is a gradient, so the bone stretches with the thumb. The SVG colors
-   repeat the theme's --gold-dim (fill) and --gold (hover), since an SVG in a data URL can't read
-   CSS variables. Chromium, Edge and Safari draw it; Firefox can't shape a thumb, so it gets the
-   same colors on its standard scrollbar. */
+   A short bone of fixed size (36px) drawn in the middle of the thumb, so it doesn't stretch with
+   the page: each end is a small SVG (two rounded lobes), the shaft a gradient between them. White
+   in dark mode; light mode keeps its orange, since white would vanish on the near-white page. An
+   SVG in a data URL can't read CSS variables, so each color is spelled out. Chromium, Edge and
+   Safari draw it; Firefox can't shape a thumb, so it gets the same colors on its standard scrollbar. */
 html::-webkit-scrollbar { width: 16px; height: 16px; background: var(--bg); }
 html::-webkit-scrollbar-track { background: var(--bg); }
 html::-webkit-scrollbar-corner { background: var(--bg); }
 html::-webkit-scrollbar-thumb {
-  --bone: #a8842f;
-  --bone-top: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='14' viewBox='0 0 16 14'><g fill='%23a8842f'><circle cx='4.3' cy='4.6' r='3.7'/><circle cx='11.7' cy='4.6' r='3.7'/><rect x='5' y='5' width='6' height='9'/></g></svg>");
-  --bone-bot: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='14' viewBox='0 0 16 14'><g fill='%23a8842f' transform='matrix%281 0 0 -1 0 14%29'><circle cx='4.3' cy='4.6' r='3.7'/><circle cx='11.7' cy='4.6' r='3.7'/><rect x='5' y='5' width='6' height='9'/></g></svg>");
+  --bone: #ffffff;
+  --bone-top: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'><g fill='%23ffffff'><circle cx='4.5' cy='3.6' r='3.4'/><circle cx='11.5' cy='3.6' r='3.4'/><rect x='5' y='4' width='6' height='6'/></g></svg>");
+  --bone-bot: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'><g fill='%23ffffff' transform='matrix%281 0 0 -1 0 10%29'><circle cx='4.5' cy='3.6' r='3.4'/><circle cx='11.5' cy='3.6' r='3.4'/><rect x='5' y='4' width='6' height='6'/></g></svg>");
   min-height: 40px;
   background:
-    var(--bone-top) 0 0 / 16px 14px no-repeat,
-    var(--bone-bot) 0 100% / 16px 14px no-repeat,
-    linear-gradient(var(--bone), var(--bone)) 5px 50% / 6px calc(100% - 20px) no-repeat;
+    var(--bone-top) 0 calc(50% - 13px) / 16px 10px no-repeat,
+    var(--bone-bot) 0 calc(50% + 13px) / 16px 10px no-repeat,
+    linear-gradient(var(--bone), var(--bone)) 5px 50% / 6px 24px no-repeat;
 }
 html::-webkit-scrollbar-thumb:hover, html::-webkit-scrollbar-thumb:active {
   --bone: #e8b74a;
-  --bone-top: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='14' viewBox='0 0 16 14'><g fill='%23e8b74a'><circle cx='4.3' cy='4.6' r='3.7'/><circle cx='11.7' cy='4.6' r='3.7'/><rect x='5' y='5' width='6' height='9'/></g></svg>");
-  --bone-bot: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='14' viewBox='0 0 16 14'><g fill='%23e8b74a' transform='matrix%281 0 0 -1 0 14%29'><circle cx='4.3' cy='4.6' r='3.7'/><circle cx='11.7' cy='4.6' r='3.7'/><rect x='5' y='5' width='6' height='9'/></g></svg>");
+  --bone-top: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'><g fill='%23e8b74a'><circle cx='4.5' cy='3.6' r='3.4'/><circle cx='11.5' cy='3.6' r='3.4'/><rect x='5' y='4' width='6' height='6'/></g></svg>");
+  --bone-bot: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'><g fill='%23e8b74a' transform='matrix%281 0 0 -1 0 10%29'><circle cx='4.5' cy='3.6' r='3.4'/><circle cx='11.5' cy='3.6' r='3.4'/><rect x='5' y='4' width='6' height='6'/></g></svg>");
 }
 html[data-theme="light"]::-webkit-scrollbar-thumb {
   --bone: #d06800;
-  --bone-top: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='14' viewBox='0 0 16 14'><g fill='%23d06800'><circle cx='4.3' cy='4.6' r='3.7'/><circle cx='11.7' cy='4.6' r='3.7'/><rect x='5' y='5' width='6' height='9'/></g></svg>");
-  --bone-bot: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='14' viewBox='0 0 16 14'><g fill='%23d06800' transform='matrix%281 0 0 -1 0 14%29'><circle cx='4.3' cy='4.6' r='3.7'/><circle cx='11.7' cy='4.6' r='3.7'/><rect x='5' y='5' width='6' height='9'/></g></svg>");
+  --bone-top: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'><g fill='%23d06800'><circle cx='4.5' cy='3.6' r='3.4'/><circle cx='11.5' cy='3.6' r='3.4'/><rect x='5' y='4' width='6' height='6'/></g></svg>");
+  --bone-bot: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'><g fill='%23d06800' transform='matrix%281 0 0 -1 0 10%29'><circle cx='4.5' cy='3.6' r='3.4'/><circle cx='11.5' cy='3.6' r='3.4'/><rect x='5' y='4' width='6' height='6'/></g></svg>");
 }
 html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"]::-webkit-scrollbar-thumb:active {
   --bone: #b24e00;
-  --bone-top: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='14' viewBox='0 0 16 14'><g fill='%23b24e00'><circle cx='4.3' cy='4.6' r='3.7'/><circle cx='11.7' cy='4.6' r='3.7'/><rect x='5' y='5' width='6' height='9'/></g></svg>");
-  --bone-bot: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='14' viewBox='0 0 16 14'><g fill='%23b24e00' transform='matrix%281 0 0 -1 0 14%29'><circle cx='4.3' cy='4.6' r='3.7'/><circle cx='11.7' cy='4.6' r='3.7'/><rect x='5' y='5' width='6' height='9'/></g></svg>");
+  --bone-top: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'><g fill='%23b24e00'><circle cx='4.5' cy='3.6' r='3.4'/><circle cx='11.5' cy='3.6' r='3.4'/><rect x='5' y='4' width='6' height='6'/></g></svg>");
+  --bone-bot: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='16' height='10' viewBox='0 0 16 10'><g fill='%23b24e00' transform='matrix%281 0 0 -1 0 10%29'><circle cx='4.5' cy='3.6' r='3.4'/><circle cx='11.5' cy='3.6' r='3.4'/><rect x='5' y='4' width='6' height='6'/></g></svg>");
 }
 @supports (-moz-appearance: none) {
-  html { scrollbar-color: var(--gold-dim) var(--bg); }
+  html { scrollbar-color: #ffffff var(--bg); }
+  html[data-theme="light"] { scrollbar-color: var(--gold-dim) var(--bg); }
 }
 
 /* ---------- Share (ShareButton.tsx): the breed or family pinned on the family tree ----------
@@ -2413,3 +2421,123 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 .share-redirect-mark { font-family: var(--font-display); font-style: italic; color: var(--gold); font-size: 1.6rem; margin: 0; }
 .share-redirect h1 { font-family: var(--font-display); font-weight: 400; color: var(--ink); font-size: clamp(1.8rem, 1.2rem + 2vw, 2.6rem); margin: 0.6rem 0; }
 .share-redirect a { color: var(--gold); }
+
+/* ---------- The end of every tab: on to the next one (ChapterNext.tsx), in the History card's style ---------- */
+.chapter-next { padding: 2.5rem var(--gutter) 0.5rem; }
+/* After a tab built on the centered .purpose column, sit on that column's left edge, not the window's. */
+.purpose + .chapter-next { max-width: 1340px; margin: 0 auto; }
+.chapter-next .history-cta { white-space: normal; }
+.chapter-next .history-cta-label { white-space: normal; }
+.chapter-next-tag { font-family: var(--font-label); font-size: 0.9rem; color: var(--ink-2); }
+
+/* ---- Puppy mode: small, traditional family trees (FamilyTree.tsx) in place of the circle ---- */
+.ftree { display: flex; align-items: center; justify-content: center; width: 100%; min-width: 0; min-height: 0; }
+.ftree svg { display: block; width: 100%; height: auto; max-height: 100%; overflow: visible; animation: ftree-in .5s ease both; }
+@keyframes ftree-in { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ftree svg { animation: none; } }
+.ft-branch { fill: none; stroke: var(--ink-3); stroke-width: 2; transition: stroke .25s, stroke-width .25s; }
+.ft-branch.on { stroke: var(--gold); stroke-width: 3.5; }
+.ft-fork { fill: var(--gold-dim); }
+.ft-fork.top { fill: var(--gold); stroke: var(--bg); stroke-width: 2; }
+.ft-meet { font-family: var(--font-label); font-size: 12px; fill: var(--gold); letter-spacing: .04em; }
+.ft-link { fill: none; stroke: var(--gold); stroke-width: 2; stroke-dasharray: 6 5; }
+.ft-dog path { fill: none; stroke: var(--ink-3); stroke-width: 1; }
+.ft-name { font-family: var(--font-label); fill: var(--ink-2); transition: fill .2s; }
+.ft-note { fill: var(--gold); }
+.ft-hit { fill: transparent; }
+.ft-leaf[role="button"] { cursor: pointer; outline: none; }
+.ft-leaf[role="button"]:hover .ft-name, .ft-leaf.on .ft-name { fill: var(--ink); }
+.ft-leaf.on .ft-name { font-weight: 600; }
+.ft-leaf[role="button"]:focus-visible .ft-hit { stroke: var(--gold); stroke-width: 1.5; }
+.ft-ghost { fill: rgba(232, 183, 74, 0.08); stroke: var(--gold); stroke-width: 2; stroke-dasharray: 5 4; }
+.ft-leaf.ghost .ft-name { fill: var(--gold); font-style: italic; }
+.ft-nophoto { fill: var(--rule); }
+.puppy-stage { flex-direction: column; align-items: stretch; justify-content: center; }
+.puppy-stage .ftree { flex: 1 1 auto; }
+.ftree-cap { font-family: var(--font-label); color: var(--ink-2); margin: 0.4rem 0 0; display: flex; align-items: center; gap: 0.5rem; }
+.ftree-cap i { width: 0.75rem; height: 0.75rem; border-radius: 2px; display: inline-block; }
+.puppy-try { font-family: var(--font-label); color: var(--gold); }
+.family-picker { margin-top: 1rem; }
+.family-picker-h { font-family: var(--font-label); color: var(--ink-2); margin-bottom: 0.4rem; }
+.family-picker .ftree svg { animation: none; }
+.family-picker-note { font-family: var(--font-label); font-size: 0.85rem; color: var(--ink-3); }
+.family-picker-full { display: inline; text-align: left; font: inherit; font-family: var(--font-label); color: var(--gold); background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; text-decoration-color: var(--gold-dim); text-underline-offset: 3px; }
+.job-tree .ftree.compact, .hl-ftree .ftree.compact { max-width: 34rem; margin: 0 auto; }
+.hl-key-dash { background: none; border-top: 2px dashed var(--gold); height: 0; border-radius: 0; }
+.ft-glyph { font-family: "LilPuppies"; }
+.ft-more { font-family: var(--font-label); fill: var(--ink-3); }
+/* Spotlight (FamilyTree `spot`): the pointed-at breed and its line up to the root stay; everything
+   else on the tree fades back, as the Evolution timeline does under the page's dark layer. */
+.ftree.spot .ft-leaf, .ftree.spot .ft-branch, .ftree.spot .ft-fork, .ftree.spot .ft-link, .ftree.spot .ft-meet, .ftree.spot .ft-dog { transition: opacity .2s ease; }
+.ftree.spot .ft-leaf:not(.lit), .ftree.spot .ft-branch:not(.lit), .ftree.spot .ft-fork:not(.lit), .ftree.spot .ft-link:not(.lit), .ftree.spot .ft-meet { opacity: 0.12; }
+.ftree.spot .ft-branch.lit { stroke: var(--gold); stroke-width: 3.5; }
+.ftree.spot .ft-fork.lit { fill: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .ftree.spot * { transition: none; } }
+
+.sf-cites li:target { background: rgba(232, 183, 74, 0.12); outline: 1px solid var(--gold-dim); border-radius: 3px; }
+.stage-timeline .tl-hint { cursor: pointer; }
+/* The photo in an ancient-breed card is a hover target too: the wrapper takes the photo's place in the card grid. */
+.ancient-card .hint.ancient-photo { grid-row: 1 / span 2; align-self: stretch; display: block; margin: -0.45rem 0 -0.5rem; border-bottom: 0; border-radius: 0; cursor: pointer; }
+.ancient-card .ancient-photo img, .ancient-card .ancient-photo .ancient-noimg { margin: 0; }
+/* Timeline events the step's text is about (TimelineView.highlight): a ring, and a slow pulse. */
+.timeline .ev .ring { fill: none; stroke-width: 2; opacity: 0; transition: opacity .4s ease; pointer-events: none; }
+.timeline .ev.is-hl .ring { opacity: 1; }
+.timeline .ev.is-hl .ring.pulse { transform-box: fill-box; transform-origin: center; animation: tl-ring 1.8s ease-out infinite; }
+@keyframes tl-ring { from { transform: scale(1); opacity: 0.8; } to { transform: scale(2); opacity: 0; } }
+.timeline.motion-paused .ev.is-hl .ring.pulse { animation: none; opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .timeline .ev.is-hl .ring.pulse { animation: none; opacity: 0; } }
+
+/* ---------- a step's illustration in place of the timeline (CampfireScene.tsx) ---------- */
+.stage-scene {
+  position: absolute; inset: 0; display: flex; align-items: center;
+  opacity: 0; pointer-events: none; transform: translateY(12px);
+  transition: opacity .6s ease, transform .6s ease;
+}
+.scene-on .stage-scene { opacity: 1; pointer-events: auto; transform: none; }
+.scene-on .stage-timeline { opacity: 0; pointer-events: none; transform: translateY(-12px); }
+/* Purpose tab: the job scenes carousel under the intro (JobScenes.tsx), Flickity-style: the
+   selected job centred and moving, its neighbours either side as grey, faded stills. */
+.job-carousel { --cell: clamp(260px, 44vw, 540px); --gap: clamp(14px, 2.4vw, 32px); margin: -0.5rem 0 3rem; outline: none; }
+.job-viewport { overflow: hidden; overflow: clip; overflow-clip-margin: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.job-viewport.dragging { cursor: grabbing; }
+.job-track { display: flex; width: 100%; gap: var(--gap); transform: translateX(calc(50% - var(--cell) / 2 - var(--sel) * (var(--cell) + var(--gap)) + var(--drag))); transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
+.job-viewport.dragging .job-track { transition: none; }
+.job-scene { flex: 0 0 var(--cell); margin: 0; opacity: 0.38; transition: opacity .35s ease; cursor: pointer; }
+.job-scene.is-selected { opacity: 1; cursor: auto; }
+.job-scene:not(.is-selected) .job-scene-img { filter: grayscale(1); }
+.job-scene-img { transition: filter .35s ease; pointer-events: none; }
+.job-scene figcaption { font-family: var(--font-label); font-size: 0.92rem; line-height: 1.5; color: var(--ink-2); margin-top: 0.4rem; }
+.job-scene figcaption strong { color: var(--ink); font-weight: 600; }
+.job-nav { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
+.job-arrow { font: inherit; font-size: 1.1rem; line-height: 1; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid var(--rule); background: var(--bg-raise); color: var(--ink); cursor: pointer; }
+.job-arrow:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
+.job-arrow:disabled { opacity: 0.35; cursor: default; }
+.job-arrow:focus-visible, .job-dots button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.job-dots { display: flex; gap: 0.55rem; }
+.job-dots button { width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 0; background: var(--ink-3); opacity: 0.5; cursor: pointer; }
+.job-dots button.on { background: var(--gold); opacity: 1; }
+@media (max-width: 900px) { .job-carousel { --cell: 78vw; } }
+@media (prefers-reduced-motion: reduce) { .job-track, .job-scene, .job-scene-img { transition: none; } }
+.campfire { margin: 0; width: 100%; display: flex; flex-direction: column; align-items: center; }
+/* Soft edges: each side fades into the page background over its outer ~10%, the rest shows in full. */
+.campfire-img, .job-scene-img {
+  display: block; width: 100%; height: auto; max-height: calc(100svh - 120px); object-fit: contain;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent), linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(to right, transparent, #000 10%, #000 90%, transparent), linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
+  mask-composite: intersect;
+}
+/* Light mode only: the picture's soft edge follows a rounded rectangle (a blurred, round-cornered
+   mask), so its corners fade in curves against the white page. Dark mode keeps the straight fade. */
+:root[data-theme="light"] .campfire-img, :root[data-theme="light"] .job-scene-img {
+  --round-fade: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='2.2'/%3E%3C/filter%3E%3Crect x='5.5' y='5' width='149' height='80' rx='12' fill='%23000' filter='url(%23b)'/%3E%3C/svg%3E");
+  -webkit-mask-image: var(--round-fade); mask-image: var(--round-fade);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-composite: source-over; mask-composite: add;
+}
+/* The Purpose tab's job scenes: a little rounder corners. */
+:root[data-theme="light"] .job-scene-img {
+  --round-fade: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='2.2'/%3E%3C/filter%3E%3Crect x='5.5' y='5' width='149' height='80' rx='18' fill='%23000' filter='url(%23b)'/%3E%3C/svg%3E");
+}
+

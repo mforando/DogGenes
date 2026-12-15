@@ -3,7 +3,7 @@
 import { LEVELS, useReadingLevel } from "@/lib/readingLevel";
 import { track } from "@/lib/track";
 
-/** Puppy / Adult / Dog Genius: switches the story's wording. */
+/** Puppy / Adult: switches the story's wording. */
 export default function LevelToggle({ className = "" }: { className?: string }) {
   const { level, setLevel } = useReadingLevel();
   return (

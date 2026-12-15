@@ -61,6 +61,8 @@ export type Step = {
   continentGlobe?: boolean;
   /** Prologue steps show the deep-history timeline instead of the cladogram. */
   timeline?: TimelineView;
+  /** An illustration shown in place of the timeline for this step (the timeline returns after). */
+  scene?: "campfire";
   /** "DNA web" steps show the chord (circos) diagram instead of the cladogram. */
   circos?: CircosView;
   /** Hold back the view's `flip` this many ms after the step opens, so the rotation plays out. */
@@ -143,13 +145,13 @@ export const HISTORY_STEPS: Step[] = [
       <>
         <p>
           Go back into the last Ice Age, and the story takes a turn: dogs did not descend from the{" "}
-          <B c="WOLF">gray wolves</B> alive today. Their ancestor was an <strong>Ice Age wolf population that has
+          <B c="WOLF">grey wolves</B> alive today. Their ancestor was an <strong>Ice Age wolf population that has
           since died out</strong>. The two lineages split between 40,000 and 27,000 years ago.
         </p>
         <p>
           About 25,000 years ago, at the coldest point of the Ice Age, wolf numbers crashed.
           Survivors spread out from Beringia, the land bridge between Siberia and Alaska, and
-          replaced wolves elsewhere. Today&rsquo;s <B c="WOLF">gray wolf</B> is the dog&rsquo;s cousin, not its
+          replaced wolves elsewhere. Today&rsquo;s <B c="WOLF">grey wolf</B> is the dog&rsquo;s cousin, not its
           grandparent.
         </p>
         <p>
@@ -191,6 +193,8 @@ export const HISTORY_STEPS: Step[] = [
     timeline: {
       show: ["farming", "breeds", "split", "lgm", "eastasia", "europe", "siberia", "goyet", "altai", "erralla", "bonn", "skull"],
       focus: ["goyet", "altai", "erralla", "bonn", "skull"],
+      // The two sites the text names first: the oldest accepted dog and the oldest shared grave.
+      highlight: ["erralla", "bonn"],
     },
   },
   {
@@ -215,6 +219,7 @@ export const HISTORY_STEPS: Step[] = [
       </>
     ),
     view: { color: "ink" },
+    scene: "campfire",
     timeline: { show: T_ALL.filter((t) => t !== "lineages") },
   },
   {
@@ -262,7 +267,7 @@ const BREED_STEPS: Step[] = [
         </p>
         <p>
           The center is the oldest split, anchored by the <B c="GDJK">golden jackal</B>, a wild relative. Next
-          come <B c="WOLF">gray wolves</B>, dogs&rsquo; closest living relatives, then the <B c="BSJI">basenji</B>, an ancient
+          come <B c="WOLF">grey wolves</B>, dogs&rsquo; closest living relatives, then the <B c="BSJI">basenji</B>, an ancient
           African breed. Moving outward along any one line, each split came after the ones nearer the center.
           But distance isn&rsquo;t a clock: a branch reaches farther out when more groups split off before it, so
           crowded parts of the tree stretch toward the rim even when their splits are old.
@@ -372,7 +377,7 @@ const BREED_STEPS: Step[] = [
         <p>
           Pull back, and breeds group into larger branches called <strong><Term id="clade">clades</Term></strong>: a shared ancestor
           and all of its descendants. Almost every breed, 150 in all, falls into one of 23 clades of
-          two to 18 breeds. The gray wedges are loners that fit no group.
+          two to 18 breeds. The grey wedges are loners that fit no group.
         </p>
         <p>
           Most groupings are intuitive: terriers with terriers, retrievers with retrievers. Some
@@ -539,4 +544,14 @@ export const STEP_ALIASES: Record<string, string> = {
   "c-threshold": "c-ribbon",
   "c-color": "c-hubs",
   crossings: "bundle",
+  // The Puppy story's steps (puppySteps.tsx), for a reader who switches level mid-story.
+  meet: "ring",
+  twig: "wedge",
+  cousins: "forks",
+  fool: "neighbors",
+  place: "clades",
+  travel: "geography",
+  mixed: "c-ribbon",
+  missing: "missing-links",
+  families: "full-chart",
 };

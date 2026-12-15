@@ -206,10 +206,15 @@ function Bump({ n }: { n: number }) {
             {YEARS.filter((_, i) => hb.r[i] === d3.min(hb.r.filter((r): r is number => r !== null))).join(", ")})
           </>
         ) : (
-          <>Hover or tap a breed to follow it. Breeds that drop out of the top {n} slide to the &ldquo;lower&rdquo; lane.</>
+          <Lv
+            puppy={<>Point at a breed (or tap it) to follow its line. If a breed falls out of the top {n}, it slides down to the &ldquo;lower&rdquo; lane.</>}
+            pro={<>Hover or tap a breed to trace its rank trajectory. Breeds falling outside the top {n} are collected in the &ldquo;lower&rdquo; lane.</>}
+          >
+            Hover or tap a breed to follow it. Breeds that drop out of the top {n} slide to the &ldquo;lower&rdquo; lane.
+          </Lv>
         )}
       </p>
-      <p className="swipe-note">Swipe the chart sideways to see every year.</p>
+      <p className="swipe-note"><Lv puppy="Slide the chart sideways to see every year." pro="Scroll the chart horizontally for the full time series.">Swipe the chart sideways to see every year.</Lv></p>
       <div className="pop-scroll">
         <svg viewBox={`0 0 ${W} ${H}`} className="pop-svg pop-bump" role="img" aria-label={`Top ${n} AKC breeds by year, ${FIRST_YEAR} to ${LAST_YEAR}.`} onPointerLeave={() => setHover(null)}>
           {YEARS.map((yy) => (
@@ -410,7 +415,7 @@ export default function PopularityPage() {
           <p className="pairs-lede">
             <Lv
               puppy={<>Every year the American Kennel Club counts how many new puppies of each breed get signed up, and makes a list from most to least. The top of the list hardly changes: one breed was <strong>#1 for {lab.to - lab.from + 1} years in a row</strong>! Lower down, some breeds jumped up or dropped more than 30 spots in just 12 years.</>}
-              pro={<>The American Kennel Club ranks breeds annually by new registrations. Rank turnover is low at the top and high below it: one breed held <strong>#1 for {lab.to - lab.from + 1} consecutive years</strong>, while others moved more than 30 places in a dozen years.</>}
+              pro={<>The American Kennel Club ranks breeds annually by new registrations. Rank turnover is low at the top and high below it: one breed held <strong>#1 for {lab.to - lab.from + 1} consecutive years</strong>, while others moved more than 30 places in a dozen years. Long-run analyses of registrations find that popularity follows fashion-like booms and busts unrelated to a breed&rsquo;s health or behavior.</>}
             >
               Every year the American Kennel Club ranks its breeds by how many puppies are
               registered. The list moves slowly at the top and fast below it: one breed held{" "}
@@ -489,7 +494,7 @@ export default function PopularityPage() {
           <p>
             <Lv
               puppy={<>These breeds were in the top 60 in {FIRST_YEAR} or {LAST_YEAR}. The <B c="CANE">Cane Corso</B>, a big Italian guard dog, jumped from #50 to #11! Some big working dogs, like the <B c="BULM">Bullmastiff</B>, <B c="AKIT">Akita</B> and <B c="AMAL">Alaskan Malamute</B>, dropped.</>}
-              pro={<>Restricted to breeds in the top 60 in {FIRST_YEAR} or {LAST_YEAR}. The <B c="CANE">Cane Corso</B>, an Italian molosser recognized by the AKC only in 2010, rose from #50 to #11; large working and spitz breeds such as the <B c="BULM">Bullmastiff</B>, <B c="AKIT">Akita</B> and <B c="AMAL">Alaskan Malamute</B> declined.</>}
+              pro={<>Restricted to breeds in the top 60 in {FIRST_YEAR} or {LAST_YEAR}. The <B c="CANE">Cane Corso</B>, an Italian molosser recognized by the AKC only in 2010, rose from #50 to #11; large working and spitz breeds such as the <B c="BULM">Bullmastiff</B>, <B c="AKIT">Akita</B> and <B c="AMAL">Alaskan Malamute</B> declined. Media exposure is one documented driver of such surges: breeds featured in popular films gained registrations in the following years.</>}
             >
             Among breeds ranked in the top 60 in {FIRST_YEAR} or {LAST_YEAR}. The <B c="CANE">Cane Corso</B>, an
             Italian guardian breed the AKC recognized only in 2010, rose from #50 to #11. Big
@@ -527,7 +532,7 @@ export default function PopularityPage() {
             <li>
               <Lv
                 puppy={<><strong>Too popular can be a problem.</strong> When lots of people want a breed, lots of puppies can come from just a few parent dogs. Then any hidden health problem those parents carry spreads to many more puppies (see <Link href="/#lineages">nature vs. breeding</Link>).</>}
-                pro={<><strong>Demand surges reduce effective population size.</strong> Popular-sire effects concentrate reproduction in few individuals, raising inbreeding and the frequency of whatever they carry, including recessive disease alleles (see <Link href="/#lineages">natural vs. artificial selection</Link>).</>}
+                pro={<><strong>Demand surges reduce effective population size.</strong> Popular-sire effects concentrate reproduction in few individuals: when one male is bred to many females, other males are excluded, genetic diversity falls and the effective population size drops well below the census size. That raises inbreeding and the frequency of whatever those sires carry, including recessive disease alleles (see <Link href="/#lineages">natural vs. artificial selection</Link>).</>}
               >
               <strong>Booms can narrow the gene pool.</strong> When demand surges, many puppies
               can come from relatively few breeding dogs, especially sought-after sires. That
@@ -538,7 +543,7 @@ export default function PopularityPage() {
             <li>
               <Lv
                 puppy={<><strong>Trendy looks can be hard on dogs.</strong> The <B c="FBUL">French Bulldog</B> and <B c="BULD">Bulldog</B> are both in the top 10, and their flat faces can make it hard to breathe. Learn more on the <Link href="/health">Health &amp; heredity</Link> page.</>}
-                pro={<><strong>Fashionable morphologies are often genetic extremes.</strong> Two brachycephalic breeds, the <B c="FBUL">French Bulldog</B> and <B c="BULD">Bulldog</B>, rank in the top 10; brachycephaly is associated with obstructive airway syndrome (see <Link href="/health">Health &amp; heredity</Link>).</>}
+                pro={<><strong>Fashionable morphologies are often genetic extremes.</strong> Two brachycephalic breeds, the <B c="FBUL">French Bulldog</B> and <B c="BULD">Bulldog</B>, rank in the top 10; the risk of brachycephalic obstructive airway syndrome rises steeply as the muzzle shortens relative to the skull (see <Link href="/health">Health &amp; heredity</Link>).</>}
               >
               <strong>Looks in fashion are often genetic extremes.</strong> The <B c="FBUL">French Bulldog</B> and{" "}
               <B c="BULD">Bulldog</B> are both in the top 10, and their flat faces are tied to breathing problems.
@@ -559,6 +564,24 @@ export default function PopularityPage() {
         </section>
 
         <footer className="pairs-foot">
+          {/* Credits stay in full at every reading level; Puppy also gets a plain summary. */}
+          <Lv
+            puppy={
+              <p>
+                Where this comes from: every year the American Kennel Club (AKC) counts which breeds
+                people sign up the most. We put those lists side by side. The details are below.
+              </p>
+            }
+            pro={
+              <p>
+                Ranks are AKC registration ranks, not population counts: they reflect registered
+                purebreds only, and the number of ranked breeds grows over the period as breeds
+                are recognized, so a rank is not comparable in absolute terms across years.
+              </p>
+            }
+          >
+            {null}
+          </Lv>
           <p>
             Data: American Kennel Club breed popularity rankings. {FIRST_YEAR}–2020 as compiled
             from AKC data by K. Kakey for the R4DS TidyTuesday project (1 Feb 2022); 2021–{LAST_YEAR} from

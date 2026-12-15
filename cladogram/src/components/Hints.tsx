@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { track } from "@/lib/track";
 import { createPortal } from "react-dom";
 import { TERMS, TermBody, TermFigure, type TermId } from "./Primer";
@@ -84,6 +84,7 @@ export function HintProvider({
       window.removeEventListener("keydown", onKey);
     };
   }, [pop, onBreed, onClade]);
+  const dockedKinds = docked.join(","); // a stable dependency (callers pass a fresh array)
   // Spotlight: a class on <body> lifts the word (and, for a breed, the chart) above the dark layer.
   // The layer itself is added after the page hydrates (the server's HTML has none).
   const [mounted, setMounted] = useState(false);
@@ -92,9 +93,9 @@ export function HintProvider({
     if (!spotlight) return;
     const b = document.body.classList;
     b.toggle("hint-spot", !!pop);
-    b.toggle("hint-spot-chart", !!pop && pop.kind === "breed");
+    b.toggle("hint-spot-chart", !!pop && (pop.kind === "breed" || dockedKinds.split(",").includes(pop.kind))); // a docked card sits in the figure
     return () => b.remove("hint-spot", "hint-spot-chart");
-  }, [spotlight, pop]);
+  }, [spotlight, pop, dockedKinds]);
   return (
     <HintCtx.Provider value={{ open, close, onBreed, onClade, onPin, allowHover, openId: pop?.id ?? null }}>
       {children}
@@ -109,10 +110,42 @@ function useHint() {
   return useContext(HintCtx);
 }
 
-function Trigger({ kind, id, className, label, children }: { kind: Pop["kind"]; id: string; className: string; label: string; children: ReactNode }) {
+/**
+ * For charts drawn outside React (d3): open the same breed card a breed's name in the text
+ * opens, anchored to a chart element, and light the breed up through the page's `onBreed`.
+ * The returned functions are stable, so a chart built once can keep them.
+ */
+export function useBreedHint() {
+  const ctx = useHint();
+  const live = useRef(ctx);
+  useEffect(() => {
+    live.current = ctx;
+  }, [ctx]);
+  return useMemo(
+    () => ({
+      show(code: string, anchor: Element) {
+        const c = live.current;
+        if (!c || !(c.allowHover?.() ?? true)) return;
+        c.open({ kind: "breed", id: code, rect: anchor.getBoundingClientRect() });
+        c.onBreed?.(code);
+      },
+      hide(code: string) {
+        const c = live.current;
+        c?.close(code);
+        c?.onBreed?.(null);
+      },
+    }),
+    [],
+  );
+}
+
+/** `focusable={false}`: a second trigger for the same thing (a photo beside its name) stays out of the tab order. */
+type TriggerProps = { kind: Pop["kind"]; id: string; className: string; label: string; children: ReactNode; focusable?: boolean };
+
+function Trigger({ kind, id, className, label, children, focusable = true }: TriggerProps) {
   const ctx = useHint();
   const ref = useRef<HTMLSpanElement>(null);
-  if (!ctx) return <Standalone kind={kind} id={id} className={className} label={label}>{children}</Standalone>;
+  if (!ctx) return <Standalone kind={kind} id={id} className={className} label={label} focusable={focusable}>{children}</Standalone>;
   const enter = () => {
     ctx.open({ kind, id, rect: ref.current!.getBoundingClientRect() });
     if (kind === "breed") ctx.onBreed?.(id);
@@ -127,7 +160,7 @@ function Trigger({ kind, id, className, label, children }: { kind: Pop["kind"]; 
     <span
       ref={ref}
       className={`hint ${className}`}
-      tabIndex={0}
+      tabIndex={focusable ? 0 : -1}
       role="button"
       aria-label={label}
       aria-expanded={ctx.openId === id}
@@ -152,7 +185,7 @@ function Trigger({ kind, id, className, label, children }: { kind: Pop["kind"]; 
   );
 }
 
-function Standalone(props: { kind: Pop["kind"]; id: string; className: string; label: string; children: ReactNode }) {
+function Standalone(props: TriggerProps) {
   return (
     <HintProvider>
       <Trigger {...props} />
@@ -160,9 +193,9 @@ function Standalone(props: { kind: Pop["kind"]; id: string; className: string; l
   );
 }
 
-export function B({ c, children }: { c: string; children: ReactNode }) {
+export function B({ c, children, className, focusable }: { c: string; children: ReactNode; className?: string; focusable?: boolean }) {
   const name = data.breeds[c]?.name ?? c;
-  return <Trigger kind="breed" id={c} className="hint-breed" label={`${name}: show photo and highlight on the chart`}>{children}</Trigger>;
+  return <Trigger kind="breed" id={c} focusable={focusable} className={className ? `hint-breed ${className}` : "hint-breed"} label={`${name}: show photo and highlight on the chart`}>{children}</Trigger>;
 }
 
 export function Term({ id, children }: { id: TermId; children: ReactNode }) {

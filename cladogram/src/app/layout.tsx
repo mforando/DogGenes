@@ -3,6 +3,7 @@ import Script from "next/script";
 import { Bodoni_Moda, Spectral, IBM_Plex_Sans_Condensed } from "next/font/google";
 import "./globals.css";
 import SiteFooter from "@/components/SiteFooter";
+import ChapterNext from "@/components/ChapterNext";
 import { ReadingLevelProvider } from "@/lib/readingLevel";
 import { AUTHOR, SITE_DESCRIPTION, SITE_NAME, SITE_URL } from "@/lib/site";
 import JsonLd from "@/components/JsonLd";
@@ -56,6 +57,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <JsonLd data={WEBSITE_LD} />
         <ReadingLevelProvider>
           {children}
+          <ChapterNext />
           <SiteFooter />
         </ReadingLevelProvider>
         <Script src={`https://www.googletagmanager.com/gtag/js?id=${GA_ID}`} strategy="afterInteractive" />

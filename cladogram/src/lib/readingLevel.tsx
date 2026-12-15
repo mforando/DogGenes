@@ -5,11 +5,14 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 /** Reading levels for the whole site: same pages and visuals, different words. */
 export type ReadingLevel = "puppy" | "adult" | "pro";
 
-/** `emoji` is decorative: shown beside the label, hidden from screen readers. */
+/**
+ * The levels a reader can pick. `emoji` is decorative: shown beside the label, hidden from screen
+ * readers. "pro" (Dog Genius) has been taken off the site: its text is still in the code (the
+ * `pro` props), but no reader can reach it.
+ */
 export const LEVELS: { id: ReadingLevel; label: string; emoji?: string; hint: string }[] = [
   { id: "puppy", label: "Puppy", hint: "Simple words and everyday comparisons" },
   { id: "adult", label: "Adult", hint: "The standard version" },
-  { id: "pro", label: "Dog Genius", emoji: "🧠", hint: "Scientific terms and methods from the study" },
 ];
 
 const KEY = "dg-reading-level";
@@ -24,10 +27,13 @@ export function ReadingLevelProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     try {
       const saved = localStorage.getItem(KEY);
-      if (saved === "puppy" || saved === "adult" || saved === "pro") setLevelState(saved);
+      // A reader who had picked Dog Genius (no longer offered) gets the standard text.
+      if (saved === "puppy") setLevelState(saved);
+      else if (saved === "pro") localStorage.setItem(KEY, "adult");
     } catch {}
   }, []);
-  const setLevel = (l: ReadingLevel) => {
+  const setLevel = (pick: ReadingLevel) => {
+    const l = pick === "pro" ? "adult" : pick;
     setLevelState(l);
     try {
       localStorage.setItem(KEY, l);

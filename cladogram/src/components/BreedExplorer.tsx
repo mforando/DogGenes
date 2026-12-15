@@ -237,7 +237,27 @@ export default function BreedExplorer() {
         {sel && <Drawer sel={sel} onClose={() => setSel(null)} onPhoto={(p) => setSel({ ...sel, photo: p })} />}
 
         <footer className="pairs-foot ex-foot">
-          {/* Credits stay in full at every reading level. */}
+          {/* Credits stay in full at every reading level; Puppy and Dog Genius add a line. */}
+          <Lv
+            puppy={
+              <p>
+                How to use it: pick a way to sort the photos at the top. Click any photo to see
+                that breed up close, with all its pictures. Dogs from the same family get the same
+                color.
+              </p>
+            }
+            pro={
+              <p>
+                &ldquo;Clustered&rdquo; lays the photos out like the radial tree: each breed takes its
+                angle from the Parker et&nbsp;al. 2017 neighbor-joining cladogram and its distance
+                from the grey-wolf hub from how early its lineage branches. Breeds the study
+                didn&rsquo;t sample sit beside their closest sampled breed, a placement by breed
+                history, not by DNA.
+              </p>
+            }
+          >
+            {null}
+          </Lv>
           <p>
             Photos: the <a href="https://dog.ceo/dog-api/">Dog CEO API</a>, built on the
             Stanford Dogs dataset, shown as small thumbnails and loaded at full size when opened.

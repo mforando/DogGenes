@@ -7,6 +7,7 @@ import type { GeometryCollection, Topology } from "topojson-specification";
 import world from "world-atlas/countries-110m.json";
 import { LIGHT, tone } from "@/lib/theme";
 import { useTheme } from "@/lib/useTheme";
+import { useReadingLevel } from "@/lib/readingLevel";
 
 /**
  * Two of the oldest accepted dog finds, on a small draggable globe, with what was found.
@@ -20,6 +21,8 @@ type Site = {
   lon: number;
   age: string;
   facts: string[];
+  /** Puppy reading level: the same facts in short, everyday words. */
+  puppy: { place: string; age: string; facts: string[] };
 };
 
 const SITES: Site[] = [
@@ -35,6 +38,15 @@ const SITES: Site[] = [
       "Its measurements match a domestic dog from Pont d’Ambon in France, which is why it counts as an undisputed dog rather than a wolf.",
       "The oldest widely accepted dog remains in southwestern Europe. (The Paleolithic dog article lists it at 14,500 years BP, likely in uncalibrated radiocarbon years.)",
     ],
+    puppy: {
+      place: "A cave in northern Spain",
+      age: "about 17,500 years ago",
+      facts: [
+        "Only one bone was found: a bone from the top of a front leg.",
+        "Its shape and size match a dog’s leg, not a wolf’s. That’s how scientists know it was a dog.",
+        "It is the oldest dog ever found in this part of Europe.",
+      ],
+    },
   },
   {
     id: "bonn",
@@ -48,6 +60,15 @@ const SITES: Site[] = [
       "The puppy died at about 7½ months. It had survived canine distemper, which it could only have done with weeks of human care: cleaning, water, and food.",
       "Its DNA marks it as a direct ancestor of modern dogs. The bones are in the LVR-LandesMuseum Bonn.",
     ],
+    puppy: {
+      place: "Bonn, a city in Germany",
+      age: "about 14,200 years ago",
+      facts: [
+        "Workers digging for stone found it in 1914. The dog was buried right next to two people.",
+        "It was a puppy, about 7 months old. It got very sick, and it only got better because people cared for it for weeks and gave it food and water.",
+        "It is a long-ago great-grandparent of the dogs we have today. You can see its bones in a museum in Bonn.",
+      ],
+    },
   },
 ];
 
@@ -147,6 +168,8 @@ export default function DigSites() {
 
   useEffect(() => api.current?.(active), [active]);
   const site = SITES.find((s) => s.id === active)!;
+  const puppy = useReadingLevel().level === "puppy";
+  const text = puppy ? site.puppy : site;
 
   return (
     <div className="dig">
@@ -155,14 +178,14 @@ export default function DigSites() {
         {SITES.map((s) => (
           <button key={s.id} type="button" role="tab" aria-selected={s.id === active} className={s.id === active ? "on" : ""} onClick={() => setActive(s.id)}>
             {s.name}
-            <span>{s.age}</span>
+            <span>{puppy ? s.puppy.age : s.age}</span>
           </button>
         ))}
       </div>
       <div className="dig-info" role="tabpanel" aria-live="polite">
-        <p className="dig-place">{site.place}</p>
+        <p className="dig-place">{text.place}</p>
         <ul>
-          {site.facts.map((f) => (
+          {text.facts.map((f) => (
             <li key={f}>{f}</li>
           ))}
         </ul>
@@ -170,7 +193,7 @@ export default function DigSites() {
       <p className="dig-src">
         Sources: Wikipedia,{" "}
         <a href="https://en.wikipedia.org/wiki/Bonn%E2%80%93Oberkassel_dog">Bonn–Oberkassel dog</a> and{" "}
-        <a href="https://en.wikipedia.org/wiki/Paleolithic_dog">Paleolithic dog</a> (CC BY-SA). Drag the globe to spin it.
+        <a href="https://en.wikipedia.org/wiki/Paleolithic_dog">Paleolithic dog</a> (CC BY-SA).
       </p>
     </div>
   );

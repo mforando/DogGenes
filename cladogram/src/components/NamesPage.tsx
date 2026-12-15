@@ -60,7 +60,7 @@ function OtherBreed({ maxLift, onName }: { maxLift: number; onName: (breed: stri
       <p className="hl-small">
         <Lv
           puppy={<>Any of the {MORE.length} other breeds. {analyzed} have enough dogs to check. These groups are smaller, so the results are rougher.</>}
-          pro={<>Any of the {MORE.length} remaining breeds; {analyzed} meet the minimum sample. For these smaller groups a name needs only 5 dogs of the breed (vs 12), so estimates are noisier.</>}
+          pro={<>Any of the {MORE.length} remaining breeds; {analyzed} meet the minimum sample. For these smaller groups a name needs only 5 dogs of the breed (vs 12), so estimates are noisier: with counts this small, sampling error alone can produce lifts of 2–3×.</>}
         >
           Any of the {MORE.length} other breeds in the data. {analyzed} have enough dogs to analyze; these are
           smaller groups, so a name only needs 5 dogs of the breed to count (instead of 12), and results are rougher.
@@ -155,8 +155,13 @@ function NameDetective() {
       {hit && key ? (
         <div className="nm-result">
           <p className="nm-rhead">
-            <strong>{fmt(hit.n)}</strong> NYC dogs are named <strong>{key}</strong>. Compared with all
-            NYC dogs, a {key} is most likely to be a:
+            <Lv
+              puppy={<><strong>{fmt(hit.n)}</strong> dogs in New York are named <strong>{key}</strong>. A dog called {key} is a lot more likely than other dogs to be a:</>}
+              pro={<><strong>{fmt(hit.n)}</strong> NYC dogs are named <strong>{key}</strong>. Breeds most over-represented among them, relative to the NYC base rate:</>}
+            >
+              <strong>{fmt(hit.n)}</strong> NYC dogs are named <strong>{key}</strong>. Compared with all
+              NYC dogs, a {key} is most likely to be a:
+            </Lv>
           </p>
           <div className="nm-guesswrap">
           <ol className="nm-guess">
@@ -210,7 +215,7 @@ export default function NamesPage() {
           <p className="pairs-lede">
             <Lv
               puppy="Every dog in New York City needs a license, and the city shares the list with everyone. We tidied it up to see what New Yorkers name their dogs, and which names go best with tiny dogs, giant dogs, sled dogs and herding dogs."
-              pro="New York City publishes its dog-license records. After de-duplication and cleaning, we model naming patterns across the licensed population and identify the names most over-represented in each breed, size, clade, functional and regional group."
+              pro={<>New York City publishes its dog-license records. After de-duplication and cleaning, we model naming patterns across the licensed population and identify the names most over-represented in each breed, size, clade, functional and regional group. This is an observational study of owners&rsquo; choices: it shows which names co-occur with which breeds, not why.</>}
             >
               Every dog in New York City needs a license, and the city publishes them. We cleaned up
               the records to see how New Yorkers name their dogs, and which names are most
@@ -247,7 +252,7 @@ export default function NamesPage() {
           <p>
             <Lv
               puppy={<>Some names almost always belong to one breed. Japanese names go with the Japanese <B c="SHIB">Shiba Inu</B>, chilly wolf names go with <B c="HUSK">huskies</B>, Spanish names go with <B c="CHIH">Chihuahuas</B>, and there are funny puns everywhere.</>}
-              pro={<>Among names with ≥60 dogs, those with the highest single-breed lift. The associations are interpretable: Japanese names for the <B c="SHIB">Shiba Inu</B>, cold-climate and lupine names for <B c="HUSK">huskies</B>, Hispanic names for <B c="CHIH">Chihuahuas</B>, and breed puns throughout.</>}
+              pro={<>Among names with ≥60 dogs, those with the highest single-breed lift. The associations are interpretable: Japanese names for the <B c="SHIB">Shiba Inu</B>, cold-climate and lupine names for <B c="HUSK">huskies</B>, Hispanic names for <B c="CHIH">Chihuahuas</B>, and breed puns throughout. Requiring ≥60 dogs keeps rare names, whose lifts are dominated by chance, off the list.</>}
             >
             Among names with at least 60 dogs, these are the most tied to a single breed. The
             patterns are easy to read: Japanese names for the Japanese <B c="SHIB">Shiba Inu</B>, cold and wolfish

@@ -3,10 +3,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteNav } from "@/components/shared";
 import BreedGallery from "@/components/BreedGallery";
+import PuppySwatch from "@/components/PuppySwatch";
+import FamilyTree from "@/components/FamilyTree";
 import JsonLd, { breadcrumbs } from "@/components/JsonLd";
 import { BREED_CODES, breedPage, breedPath, breedSummary, codeOfSlug, slugOf, type BreedPage } from "@/lib/breeds";
 import { data } from "@/lib/tree";
 import { cladeVar } from "@/lib/palette";
+import { wolfLine } from "@/lib/relatives";
 import { pageMeta } from "@/lib/seo";
 import { abs, AUTHOR, SITE_NAME } from "@/lib/site";
 
@@ -32,11 +35,19 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
 
 const fmtYears = (n: number) => n.toLocaleString("en-US");
 
-function BreedLink({ code }: { code: string }) {
-  return (
+/** A related breed: its LilPuppies dog in its family's colour, then its name (a link, unless it has no page). */
+function BreedLink({ code, label, plain = false }: { code: string; label?: string; plain?: boolean }) {
+  const body = (
+    <>
+      <PuppySwatch code={code} color={cladeVar(data.breeds[code].clade, code)} />
+      {label ?? data.breeds[code].name}
+    </>
+  );
+  return plain ? (
+    <span className="bp-link">{body}</span>
+  ) : (
     <Link href={breedPath(code)} className="bp-link">
-      <i style={{ background: cladeVar(data.breeds[code].clade, code) }} aria-hidden />
-      {data.breeds[code].name}
+      {body}
     </Link>
   );
 }
@@ -59,6 +70,7 @@ function RankSpark({ ranks }: { ranks: { year: number; rank: number }[] }) {
 }
 
 function Body({ p }: { p: BreedPage }) {
+  const line = wolfLine(p.code);
   const lastRank = p.ranks[p.ranks.length - 1];
   const firstRank = p.ranks[0];
   return (
@@ -154,6 +166,31 @@ function Body({ p }: { p: BreedPage }) {
       </header>
 
       <div className="bp-grid">
+        {line && (
+          <section className="bp-wide bp-line" aria-labelledby="bp-line">
+            <h2 id="bp-line">Its line back to the wolf</h2>
+            <p className="bp-note">
+              A simplified piece of the DNA family tree: the {p.name}, its nearest branches (each shown by one breed), and the grey
+              wolf. The gold line traces its descent back to the shared ancestor with the wolf.
+              {line.partners.length > 0 && (
+                <>
+                  {" "}
+                  Dashed lines join it to breeds outside its family that it shares DNA with, a sign the two were crossed.
+                </>
+              )}{" "}
+              Click any two breeds to trace where their lines meet.
+            </p>
+            <FamilyTree
+              codes={line.codes}
+              notes={line.notes}
+              links={line.links}
+              labels={{ WOLF: "Grey wolf" }}
+              pair={[p.code, "WOLF"]}
+              focus={p.code}
+              title={`The ${p.name}'s line back to the grey wolf`}
+            />
+          </section>
+        )}
         <section aria-labelledby="bp-tree">
           <h2 id="bp-tree">Closest relatives on the family tree</h2>
           <p className="bp-note">
@@ -163,7 +200,7 @@ function Body({ p }: { p: BreedPage }) {
             <ol className="bp-list">
               {p.cousins.map((c) => (
                 <li key={c.code}>
-                  {c.code === "WOLF" ? <span className="bp-link">Grey wolf</span> : <BreedLink code={c.code} />}
+                  {c.code === "WOLF" ? <BreedLink code="WOLF" label="Grey wolf" plain /> : <BreedLink code={c.code} />}
                   <span className="bp-meta">{c.splits === 1 ? "next branch over" : `${c.splits} forks back`}</span>
                 </li>
               ))}
@@ -186,7 +223,7 @@ function Body({ p }: { p: BreedPage }) {
             <ol className="bp-list">
               {p.dna.map((d) => (
                 <li key={d.code}>
-                  {d.code === "WOLF" || d.code === "GDJK" ? <span className="bp-link">{data.breeds[d.code].name}</span> : <BreedLink code={d.code} />}
+                  {d.code === "WOLF" || d.code === "GDJK" ? <BreedLink code={d.code} plain /> : <BreedLink code={d.code} />}
                   <span className="bp-meta">
                     {d.pct.toFixed(1)}% · {d.sameFamily ? "same family" : "different family"}
                   </span>

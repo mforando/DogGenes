@@ -4,17 +4,22 @@ import { useEffect, useRef } from "react";
 import * as d3 from "d3";
 import { agoLabel, ANCIENT_BREEDS, EVENTS, MILESTONES, MODERN_BREEDS, NOW, TIME_MAX, type HistoryEvent } from "@/lib/history";
 import { photoOf } from "@/lib/photos";
-import { factsText } from "@/lib/breedFacts";
 import { data } from "@/lib/tree";
 import { cladeColor } from "@/lib/palette";
 import { LIGHT, tone } from "@/lib/theme";
 import { useTheme } from "@/lib/useTheme";
+import { useBreedHint } from "./Hints";
+import { useMotionPaused } from "@/lib/motion";
 
 /**
  * `mode: "modern"` shows the last ~230 years with dated breeds; `"deep"` (default) shows the
  * last 42,000 years. Switching animates a zoom between the two.
  */
-export type TimelineView = { show: string[]; focus?: string[]; mode?: "modern" | "farming" | "deep" };
+/**
+ * `show`: events on the timeline; `focus`: the ones at full strength (the rest dim);
+ * `highlight`: events the step's text is about, ringed so the reader can find them.
+ */
+export type TimelineView = { show: string[]; focus?: string[]; highlight?: string[]; mode?: "modern" | "farming" | "deep" };
 
 /** Years shown (back from today) for each zoom level. */
 const FARMING_SPAN = 13000; // just past the start of farming, before the Ice Age
@@ -49,6 +54,10 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
   const api = useRef<((v: TimelineView) => void) | null>(null);
 
   const theme = useTheme(); // rebuild when the light/dark switch changes
+  // Pointing at a breed's photo opens the same card as its name in the story text.
+  const hint = useBreedHint();
+  // The pause button stops the highlight rings’ pulse too.
+  const still = useMotionPaused();
   useEffect(() => {
     COLOR = { dog: tone("#e8b74a", LIGHT.gold), wolf: tone("#8fb3c9", LIGHT.ice), human: tone("#e9e2d0", LIGHT.ink), theory: tone("#c58fb8", LIGHT.theory) };
     const el = host.current!;
@@ -107,6 +116,9 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
       } else {
         g.append("circle").attr("r", 6).attr("fill", d.debated ? tone("#0d1110", LIGHT.bg) : c).attr("stroke", c).attr("stroke-width", 2)
           .attr("stroke-dasharray", d.debated ? "2 2" : null);
+        // A ring that shows when the step's text is about this event (TimelineView.highlight).
+        g.append("circle").attr("class", "ring").attr("r", 12).attr("stroke", c);
+        g.append("circle").attr("class", "ring pulse").attr("r", 12).attr("stroke", c);
       }
       g.append("text").attr("class", "tl-label lab").text(d.label);
       g.append("text").attr("class", "tl-sub sub").text(d.sub);
@@ -120,6 +132,14 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
     ms.append("line").attr("y1", AXIS_Y).attr("y2", (_, i) => msY(i)).attr("stroke", tone("#e9e2d0", LIGHT.ink)).attr("stroke-opacity", 0.18).attr("stroke-dasharray", "2 4");
     ms.append("circle").attr("cy", (_, i) => msY(i)).attr("r", 2.5).attr("fill", tone("#e9e2d0", LIGHT.ink));
     ms.append("text").attr("x", 6).attr("y", (_, i) => msY(i)).attr("dy", "0.35em").attr("class", "tl-ms").text((d) => `${d.label}, ${d.year}`);
+
+    /** Hover (mouse) or tap shows the breed's card, the same one its name in the text shows. */
+    function bindHint(el: Element, code: string, anchor: Element) {
+      d3.select(el).classed("tl-hint", true)
+        .on("pointerenter", (e: PointerEvent) => e.pointerType === "mouse" && hint.show(code, anchor))
+        .on("pointerleave", (e: PointerEvent) => e.pointerType === "mouse" && hint.hide(code))
+        .on("click", () => hint.show(code, anchor));
+    }
 
     /**
      * Photo markers on stems. Stems (and their axis ticks) live in a layer *under* every
@@ -153,7 +173,7 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
         // One word per line; the date lives on the axis and in the hover text.
         const label = g.append("text").attr("class", "tl-mb-name").attr("text-anchor", "middle");
         for (const w of d.name.split(/\s+/)) label.append("tspan").attr("x", 0).text(w);
-        g.append("title").text([d.title, factsText(d.code)].filter(Boolean).join("\n\n"));
+        bindHint(this, d.code, ph.node()!);
       });
 
       /** Greedy rows (nearest row above, then below, where the widest word fits), stacked outward. */
@@ -244,7 +264,7 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
       }
       const t = g.append("text").attr("class", "tl-mb-name").attr("text-anchor", "middle");
       a.name.split(/\s+/).forEach((w, k) => t.append("tspan").attr("x", 0).attr("y", UR + 14 + k * LINE_H).text(w));
-      g.append("title").text([`${a.name}: origin unknown. ${a.note}`, factsText(a.code)].filter(Boolean).join("\n\n"));
+      bindHint(this as SVGGElement, a.code, this as SVGGElement);
     });
 
     // ---------- layout for the current span ----------
@@ -252,6 +272,7 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
     let iceOn = 0; // 0..1, faded in/out when entering or leaving the deep view
     let ancientOn = 0; // 0..1, the ancient breeds shown at the farming zoom level
     let focus = new Set<string>();
+    let hl = new Set<string>(); // ringed events (TimelineView.highlight)
 
     function draw() {
       x.domain([span, 0]);
@@ -301,8 +322,9 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
         const right = from < span * 0.14 || (d.id === "farming" && ancientOn > 0.5);
         g.select("line.stem").attr("x1", xa).attr("x2", xa).attr("y1", y).attr("y2", AXIS_Y);
         g.select("rect.band").attr("x", xa).attr("y", y - 6).attr("width", Math.max(5, xb - xa) * ((this as SVGGElement & { __grow?: number }).__grow ?? 1));
-        g.select("circle").attr("cx", xa).attr("cy", y);
-        const tx = right ? xa - 12 : isRange ? xa : xa + 12;
+        g.selectAll("circle").attr("cx", xa).attr("cy", y);
+        const pad = hl.has(d.id) ? 18 : 12; // clear of the highlight ring
+        const tx = right ? xa - pad : isRange ? xa : xa + pad;
         const ty = isRange ? y - 29 : y - 5;
         g.select("text.lab").attr("x", tx).attr("y", ty).attr("text-anchor", right ? "end" : "start");
         g.select("text.sub").attr("x", tx).attr("y", ty + 16).attr("text-anchor", right ? "end" : "start");
@@ -350,6 +372,9 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
     api.current = (v) => {
       show = new Set(v.show);
       focus = new Set(v.focus ?? []);
+      hl = new Set(v.highlight ?? []);
+      ev.classed("is-hl", (d) => hl.has(d.id));
+      draw();
       setVisibility(true);
       const target = v.mode === "modern" ? MODERN_SPAN : v.mode === "farming" ? FARMING_SPAN : TIME_MAX;
       const iceTarget = v.mode === "modern" || v.mode === "farming" ? 0 : 1;
@@ -384,7 +409,7 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
       d3.select(el).selectAll("*").remove();
       api.current = null;
     };
-  }, [theme]);
+  }, [theme, hint]);
 
   useEffect(() => {
     api.current?.(view);
@@ -401,7 +426,7 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
   return (
     <>
       {/* On phones the timeline scrolls sideways: focusable so arrow keys can scroll it too. */}
-      <div ref={host} className="timeline" role="region" tabIndex={0} aria-label="Timeline of dog history" />
+      <div ref={host} className={`timeline${still ? " motion-paused" : ""}`} role="region" tabIndex={0} aria-label="Timeline of dog history" />
       {/* The chart's contents as text, for screen readers (the drawing itself is one image). */}
       <div className="sr-only">
         <h2>The timeline, as text</h2>

@@ -3,6 +3,8 @@
 import { useMemo } from "react";
 import { oneOf, useUrlState } from "@/lib/urlState";
 import Cladogram from "./Cladogram";
+import FamilyTree from "./FamilyTree";
+import { crossLinks } from "@/lib/subtree";
 import { FreqBars, TraitMatrix } from "./HealthCharts";
 import { PHONE, SiteNav, useMedia } from "./shared";
 import { data } from "@/lib/tree";
@@ -85,6 +87,7 @@ export default function HealthPage() {
     [v],
   );
   const caseIds = ["cea", "mdr1"];
+  const puppyTree = level === "puppy" && v.carriers.length <= 20;
 
   return (
     <>
@@ -111,7 +114,8 @@ export default function HealthPage() {
                   introgress into other breeds through admixture. Breed phylogeny and recent{" "}
                   <Term id="haplotype">haplotype</Term> sharing therefore indicate{" "}
                   <strong>a variant&rsquo;s origin, which breeds may carry it undetected, and where
-                  screening should be prioritized</strong>.
+                  screening should be prioritized</strong>: a variant travels inside the haplotype on which it
+                  arose, so breeds that share that haplotype can share the variant.
                 </>
               }
             >
@@ -130,7 +134,7 @@ export default function HealthPage() {
             <li>
               <Lv
                 puppy={<><strong>Breeds stay in their own family.</strong> Purebred dogs only have puppies with dogs of the same breed, so a harmful change doesn&rsquo;t fade away. That&rsquo;s why some breeds get certain diseases, and why in one big study purebreds were 2.7 times more likely than mixed breeds to get two copies of a disease gene.</>}
-                pro={<><strong>Breeds are closed gene pools.</strong> Closed studbooks prevent gene flow, so founder alleles are not diluted and recessive variants reach homozygosity. Hence breed-specific Mendelian disorders, and in one large screen purebreds were 2.7× more likely than mixed-breed dogs to be homozygous for a tested disease variant.</>}
+                pro={<><strong>Breeds are closed gene pools.</strong> Closed studbooks prevent gene flow, so founder alleles are not diluted and recessive variants reach homozygosity. Hence breed-specific Mendelian disorders, and in one large screen purebreds were 2.7× more likely than mixed-breed dogs to be homozygous for a tested disease variant. For a recessive disorder, homozygosity is what causes disease, so inbreeding raises disease risk even when the allele&rsquo;s frequency does not change.</>}
               >
                 <strong>Breeds are closed gene pools.</strong> Purebred dogs only mate within their
                 breed, so a founder&rsquo;s mutation doesn&rsquo;t get diluted. That&rsquo;s why
@@ -142,7 +146,7 @@ export default function HealthPage() {
             <li>
               <Lv
                 puppy={<><strong>Shared <Term id="dna">DNA</Term> finds hidden carriers.</strong> When two breeds share long, matching pieces of DNA, they might share the harmful changes inside those pieces too. The study used this to solve mysteries and guess which breeds should be tested next.</>}
-                pro={<><strong>Shared <Term id="haplotype">haplotypes</Term> predict hidden carriers.</strong> Breeds sharing long IBD segments may also share the variants embedded in them. The study used this to explain anomalous occurrences and to prioritize untested breeds for screening.</>}
+                pro={<><strong>Shared <Term id="haplotype">haplotypes</Term> predict hidden carriers.</strong> Breeds sharing long IBD segments may also share the variants embedded in them. The study used this to explain anomalous occurrences and to prioritize untested breeds for screening. Long segments are informative because recombination has had few generations to separate a variant from its surrounding haplotype.</>}
               >
                 <strong>Shared <Term id="dna">DNA</Term> reveals hidden carriers.</strong> When two breeds share long,
                 identical stretches of DNA, they may also share the mutations sitting inside those
@@ -153,7 +157,7 @@ export default function HealthPage() {
             <li>
               <Lv
                 puppy={<><strong>Dog diseases help us understand people diseases.</strong> Dogs get lots of the same sicknesses as people, like cancer and eye problems. Because each breed&rsquo;s DNA is so simple, it&rsquo;s easier to find the gene that causes a disease. This study was done by scientists at a U.S. government lab that studies human genes.</>}
-                pro={<><strong>Comparative genomics.</strong> Dogs share many diseases with humans (cancers, retinal dystrophies, neurodegeneration), and the extended linkage disequilibrium and reduced heterogeneity within breeds make causal loci far easier to map. The study came from the Cancer Genetics and Comparative Genomics Branch of the NHGRI.</>}
+                pro={<><strong>Comparative genomics.</strong> Dogs share many diseases with humans (cancers, retinal dystrophies, neurodegeneration), and each breed&rsquo;s small founder population makes the causal variants easier to find than in people. The study came from the Cancer Genetics and Comparative Genomics Branch of the NHGRI.</>}
               >
                 <strong>Dog diseases teach us about human ones.</strong> Dogs get many of the same
                 illnesses as people (cancers, eye diseases, nerve disorders), and a breed&rsquo;s
@@ -169,8 +173,8 @@ export default function HealthPage() {
           <h2 id="case-h">The study&rsquo;s detective work</h2>
           <p>
             <Lv
-              puppy="The study followed two harmful DNA changes from British herding dogs into some surprising breeds. Dogs that carry them light up on the family tree. The curves show which breeds share long pieces of DNA with them."
-              pro="The article traces two variants from British herding breeds into unexpected breeds. Carrier breeds are highlighted on the tree; edges show above-threshold IBD sharing with them."
+              puppy="The study followed two harmful DNA changes from British herding dogs into some surprising breeds. The family tree below shows the breeds that carry them. A dashed line joins two breeds from different families that share big pieces of DNA."
+              pro={<>The article traces two variants from British herding breeds into unexpected breeds. Carrier breeds are highlighted on the tree; edges show above-threshold IBD sharing with them, the candidate routes by which each variant moved between breeds.</>}
             >
               The article traces two mutations from British herding dogs into unexpected breeds.
               Carriers light up on the family tree, and the curves show which breeds share long
@@ -195,6 +199,27 @@ export default function HealthPage() {
 
           <div className="job-panel">
             <div className="job-tree">
+              {/* Puppy mode: a small family tree of just the carrier breeds instead of the full circle
+                  (conditions with very many carriers keep the circle). */}
+              {puppyTree ? (
+                <>
+                  <FamilyTree
+                    key={sel}
+                    compact
+                    trace={false}
+                    codes={v.carriers}
+                    links={crossLinks(v.carriers)}
+                    title={`Breeds known to have ${v.name.toLowerCase()}`}
+                  />
+                  <ul className="hl-key" aria-label="Key">
+                    <li>
+                      <i className="hl-key-line hl-key-dash" aria-hidden />
+                      Two breeds from different families that share big pieces of DNA. That&rsquo;s how a disease can jump between families.
+                    </li>
+                  </ul>
+                </>
+              ) : (
+              <>
               <Cladogram view={view} selected={null} onSelect={noop} compact={phone} />
               {/* As in Parker et al. 2017, Figure 7. */}
               <ul className="hl-key" aria-label="Key">
@@ -217,9 +242,11 @@ export default function HealthPage() {
                   </Lv>
                 </li>
               </ul>
+              </>
+              )}
               <p className="job-tree-cap">
                 <Lv
-                  puppy={<>Breeds known to carry {v.name.toLowerCase()}, with curves to the breeds they share DNA with.</>}
+                  puppy={puppyTree ? <>The family tree of the breeds known to have {v.name.toLowerCase()}. Each color is a different dog family.</> : <>Breeds known to carry {v.name.toLowerCase()}, with curves to the breeds they share DNA with.</>}
                   pro={<>Documented carrier breeds for {v.name.toLowerCase()}, with their IBD-sharing edges.</>}
                 >
                   Documented carriers of {v.name.toLowerCase()} on the family tree, with their DNA-sharing curves.
@@ -228,13 +255,16 @@ export default function HealthPage() {
             </div>
             <div className="job-info">
               <h3>{v.name}</h3>
-              <p className="job-blurb">{v.what}</p>
+              <p className="job-blurb">
+                {v.what}
+                
+              </p>
               <p className="hl-gene">Gene: {v.gene}</p>
               {sel === "cea" && (
                 <p className="job-note">
                   <Lv
                     puppy={<><B c="COLL">Collie</B> eye anomaly is a herding-dog disease. The collie, <B c="SSHP">Shetland sheepdog</B>, <B c="BORD">Border collie</B> and <B c="AUSS">Australian shepherd</B> all got the very same broken bit of DNA from one shared ancestor. But it also shows up in the <B c="NSDT">Nova Scotia duck tolling retriever</B>, a hunting dog from Canada. How? The shared DNA solved the mystery: somebody secretly mixed collies or Shetland sheepdogs into the toller, and they brought the problem with them.</>}
-                    pro={<><B c="COLL">Collie</B> eye anomaly segregates in the UK herding breeds (collie, <B c="SSHP">Shetland sheepdog</B>, <B c="BORD">Border collie</B>, <B c="AUSS">Australian shepherd</B>) as a single 7.8 kb NHEJ1 deletion identical by descent. Its presence in the <B c="NSDT">Nova Scotia duck tolling retriever</B>, a gun dog, was unexplained until haplotype sharing revealed undocumented collie and/or Shetland sheepdog contribution to the toller, the likely route of introduction.</>}
+                    pro={<><B c="COLL">Collie</B> eye anomaly segregates in the UK herding breeds (collie, <B c="SSHP">Shetland sheepdog</B>, <B c="BORD">Border collie</B>, <B c="AUSS">Australian shepherd</B>) as an NHEJ1 mutation carried on the same ancestral haplotype in every affected breed, pointing to one shared affected ancestor. Its presence in the <B c="NSDT">Nova Scotia duck tolling retriever</B>, a gun dog, was unexplained until haplotype sharing revealed undocumented collie and/or Shetland sheepdog contribution to the toller, the likely route of introduction.</>}
                   >
                   <B c="COLL">Collie</B> eye anomaly is a herding-dog disease. The collie, <B c="SSHP">Shetland sheepdog</B>, <B c="BORD">Border
                   collie</B> and <B c="AUSS">Australian shepherd</B> all carry the same 7.8 kb deletion, inherited from
@@ -249,7 +279,7 @@ export default function HealthPage() {
                 <p className="job-note">
                   <Lv
                     puppy={<>MDR1 makes some normal medicines dangerous for a dog. Lots of British herding dogs have it, and so do about 1 in 10 <B c="GSD">German shepherds</B>. The study found shared DNA that links German shepherds to those herders through the <B c="AUSS">Australian shepherd</B>, and links the <B c="COOK">chinook</B> to the German shepherd. The <B c="XOLO">Xoloitzcuintli</B> shares DNA with the same dogs, so the scientists guessed it might have MDR1 too, even though nobody had tested it yet.</>}
-                    pro={<>The ABCB1 (MDR1) deletion occurs across the UK herding breeds and at ~10% frequency in <B c="GSD">German shepherds</B>. IBD sharing connects the German shepherd to the herding clade via the <B c="AUSS">Australian shepherd</B>, and the <B c="COOK">chinook</B> (~15% carrier frequency) to the German shepherd. The <B c="XOLO">Xoloitzcuintli</B> shares haplotypes with the same carriers, so the authors predicted it as a candidate carrier breed, then untested.</>}
+                    pro={<>The MDR1 (ABCB1) mutation disables P-glycoprotein, the pump that keeps drugs such as ivermectin out of the brain, so carriers react badly to many common drugs. It occurs across the UK Rural herding breeds and at ~10% frequency in <B c="GSD">German shepherds</B>. IBD sharing connects the German shepherd to the herding clade via the <B c="AUSS">Australian shepherd</B>, and the <B c="COOK">chinook</B> (~15% carrier frequency) to the German shepherd. The <B c="XOLO">Xoloitzcuintli</B> shares haplotypes with the same carriers, so the authors predicted it as a candidate carrier breed, then untested.</>}
                   >
                   MDR1 makes dogs dangerously sensitive to common drugs. It&rsquo;s found across the
                   UK herding breeds and in about 10% of <B c="GSD">German shepherds</B>. The study found shared DNA
@@ -299,7 +329,7 @@ export default function HealthPage() {
               <p className="hl-small">
                 <Lv
                   puppy="This doesn’t mean these dogs are sick. Sharing DNA with carriers just makes it more likely. Only a DNA test can tell for sure."
-                  pro="Not diagnostic: IBD sharing with carriers raises the prior probability that a breed segregates the variant; only genotyping can confirm, and some candidates may already have tested clear."
+                  pro={<>Not diagnostic: IBD sharing with carriers raises the prior probability that a breed segregates the variant; only genotyping can confirm, and some candidates may already have tested clear.</>}
                 >
                   Not a diagnosis: sharing DNA with carriers raises the chance a breed carries a
                   variant, but only a DNA test can say. Some of these may already have been tested
@@ -367,8 +397,13 @@ export default function HealthPage() {
           </p>
           <FreqBars />
           <p className="hl-small">
-            Source: Donner et al. 2018, <i>PLOS Genetics</i>, Table 2. Frequencies are for gene
-            copies (alleles), not dogs.
+            Source: Donner et al. 2018, <i>PLOS Genetics</i>, Table 2.{" "}
+            <Lv
+              puppy="Every dog has two copies of each gene, one from mom and one from dad. These numbers count copies, not dogs."
+              pro={<>Values are allele frequencies (per chromosome copy), not carrier or genotype frequencies. Under Hardy-Weinberg proportions an allele at frequency <em>q</em> gives about 2<em>q</em> carriers and <em>q</em>² affected homozygotes.</>}
+            >
+              Frequencies are for gene copies (alleles), not dogs.
+            </Lv>
           </p>
         </section>
 

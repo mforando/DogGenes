@@ -51,20 +51,23 @@ L(
     </p>
     <p>
       The middle is the <strong>oldest</strong> part. Scientists added the <B c="GDJK">golden jackal</B>, a wild cousin, to mark
-      it. Next come <B c="WOLF">gray wolves</B>, dogs&rsquo; closest cousins. Then comes the <B c="BSJI">basenji</B>, a very old breed from
+      it. Next come <B c="WOLF">grey wolves</B>, dogs&rsquo; closest cousins. Then comes the <B c="BSJI">basenji</B>, a very old breed from
       Africa. Follow one line outward and each branch came after the ones before it. But being near the edge
       doesn&rsquo;t make a breed new: a line reaches the edge when lots of groups branched off it first, even long ago.
     </p>
   </>,
   <>
     <p>
-      A neighbor-joining <strong><Term id="cladogram">cladogram</Term></strong> of {dogs} dogs from 161 breeds, built from
-      identity-by-state distances over 150,067 SNPs (Illumina CanineHD). Branch lengths are not
-      to scale; read the topology only.
+      A neighbor-joining <strong><Term id="cladogram">cladogram</Term></strong> of {dogs} dogs from 161 breeds. Each pair of dogs
+      was scored by identity-by-state (IBS) distance, the fraction of alleles they do not share,
+      over 150,067 SNPs (Illumina CanineHD). Neighbor-joining then builds the tree greedily,
+      repeatedly joining the pair of clusters that minimizes total branch length. Branch lengths
+      are not drawn to scale; read the topology only.
     </p>
     <p>
-      The tree is rooted on the <B c="GDJK">golden jackal</B>. <B c="WOLF">Gray wolves</B> resolve as the sister group to dogs (extant
-      relatives, not ancestors), and the <B c="BSJI">basenji</B> branches first among breeds. Depth from the root orders
+      Neighbor-joining produces an unrooted tree; it is rooted here on an outgroup, the <B c="GDJK">golden jackal</B>.{" "}
+      <B c="WOLF">Grey wolves</B> resolve as the sister group to dogs (extant relatives, not ancestors), and the{" "}
+      <B c="BSJI">basenji</B> branches first among breeds. Depth from the root orders
       divergences only along a single lineage; across lineages it counts intervening nodes, which tracks sampling
       density, not divergence time.
     </p>
@@ -86,9 +89,11 @@ L(
   <>
     <p>
       Individuals forming one terminal <Term id="clade">clade</Term> are collapsed to a wedge (dot = dog; width ∝ sample
-      size); the 10 <B c="BOX">boxers</B> form one. Across 100 <Term id="bootstrap">bootstrap</Term> replicates, 146 of 161 breeds (91%) are
+      size); the 10 <B c="BOX">boxers</B> form one. A breed is <em>monophyletic</em> when all its dogs share an ancestor
+      with no other breed&rsquo;s dogs. Across 100 <Term id="bootstrap">bootstrap</Term> replicates, 146 of 161 breeds (91%) are
       monophyletic with 100% support. Nine of the other 15 were newly recognized or not yet
-      recognized by the AKC at sampling.
+      recognized by the AKC at sampling: closed studbooks take generations to produce a
+      distinct gene pool.
     </p>
   </>,
 );
@@ -107,12 +112,15 @@ L(
   </>,
   <>
     <p>
-      Relatedness is read from the MRCA. The <B c="GOLD">golden retriever</B>&rsquo;s sister taxon is the <B c="FCR">flat-coated retriever</B>,
-      then the <B c="LAB">Labrador</B> and the <B c="NEWF">Newfoundland</B>.
+      Relatedness is read from the most recent common ancestor (MRCA), the node where two
+      lineages join: the more recent the MRCA, the closer the relationship. The <B c="GOLD">golden retriever</B>&rsquo;s
+      sister taxon is the <B c="FCR">flat-coated retriever</B>, then the <B c="LAB">Labrador</B> and the <B c="NEWF">Newfoundland</B>.
     </p>
     <p>
-      <Term id="haplotype">Haplotype</Term> sharing (median 66,993,738 bp) dates the golden–flat-coated split to about 1895,
-      consistent with recorded founding crosses in 1868–1890.
+      Topology alone has no time axis, but shared <Term id="haplotype">haplotypes</Term> supply one: recombination cuts
+      inherited segments shorter every generation, so their length estimates the time since
+      the shared ancestor. Golden and flat-coated retrievers share a median 66,993,738 bp, which
+      dates their split to about 1895, consistent with recorded founding crosses in 1868–1890.
     </p>
   </>,
 );
@@ -139,8 +147,10 @@ L(
     <p>
       Leaf order in a circular layout is only partly constrained by topology: any internal node
       can rotate without changing the tree. Rotating their subtending node places them
-      diametrically opposite with an identical path to the MRCA. The shared &ldquo;hound&rdquo;
-      label reflects convergent function, not common descent.
+      diametrically opposite with an identical path to the MRCA. Adjacency on the circle is
+      therefore not evidence of relatedness; only the MRCA is. The shared &ldquo;hound&rdquo;
+      label reflects convergent function, not common descent: the dachshund is a scent hound,
+      the Afghan a Mediterranean sighthound.
     </p>
   </>,
 );
@@ -166,7 +176,10 @@ L(
   </>,
   <>
     <p>
-      Nonparametric <strong><Term id="bootstrap">bootstrap</Term></strong>: loci resampled with replacement, 100 replicates.
+      Nonparametric <strong><Term id="bootstrap">bootstrap</Term></strong>: the SNPs are resampled with replacement to make 100
+      pseudo-datasets, a tree is built from each, and every node is scored by the share of
+      trees that recover it. High support means the grouping is robust to which loci were
+      sampled.
     </p>
     <Markers
       items={[
@@ -178,7 +191,8 @@ L(
     <p>
       Excluding breed-specific nodes, 105 nodes reach ≥90% support, 133 reach ≥70% and 150 reach
       ≥50%. Weak support concentrates along the backbone, so basal relationships among <Term id="clade">clades</Term>{" "}
-      remain poorly resolved.
+      remain poorly resolved: the order in which the major groups branched is uncertain, even
+      where each group itself is well supported.
     </p>
   </>,
 );
@@ -188,7 +202,7 @@ L(
   <>
     <p>
       Now look at the bigger branches. Each one is a <strong><Term id="clade">clade</Term></strong>: an ancestor and all of its
-      family. Almost every breed belongs to one of 23 clades. The gray wedges are loners.
+      family. Almost every breed belongs to one of 23 clades. The grey wedges are loners.
     </p>
     <p>
       Most clades make sense, like terriers with terriers. Some are odd couples. Speedy, skinny <B c="SALU">salukis</B>{" "}
@@ -201,13 +215,13 @@ L(
     <p>
       150 of 161 breeds (93%) fall into 23 <strong><Term id="clade">clades</Term></strong> of 2–18 breeds with &gt;50% <Term id="bootstrap">bootstrap</Term>{" "}
       support (29 clades holding 78% of breeds at ≥90%). Eleven breeds group with no other: five
-      form independent clades, and six are paraphyletic to established clades (gray).
+      form independent clades, and six are paraphyletic to established clades (grey).
     </p>
     <p>
       Clades track geography over function. The <strong><Clade id="Mediterranean">Mediterranean</Clade></strong> clade unites sighthounds (<B c="SALU">saluki</B>) with
       livestock guardians (<B c="GPYR">Great Pyrenees</B>); <strong><Clade id="UKRural">UK Rural</Clade></strong> unites sighthounds with herders. Parsimony favors
       regional derivation of functional types from shared founder stock, followed by divergent
-      selection.
+      selection, rather than a single origin of each type that then spread.
     </p>
   </>,
 );
@@ -230,8 +244,7 @@ L(
     <p>
       The sample is ~70% European (115 of the 164 sampled populations, by place of development), a historical and
       sampling artifact: the closed-studbook breed concept arose in Victorian Britain, and the
-      dataset draws on European and North American registries. Most dogs worldwide are
-      free-ranging village dogs.
+      dataset draws on European and North American registries.
     </p>
     <p>
       About three-quarters of significant shared length is intracontinental. Asian breeds are
@@ -261,8 +274,10 @@ L(
     </p>
     <p>
       The <B c="XOLO">Xoloitzcuintli</B> and <B c="INCA">Peruvian hairless dog</B> split between divergent clades, some adjacent to the <B c="GSD">German
-      shepherd</B>. TreeMix places admixture into the <Clade id="NewWorld">New World</Clade> clade from European herding stock,
-      possibly during the Columbian Exchange.
+      shepherd</B>. TreeMix, which fits a population tree and then adds migration edges where the
+      tree alone cannot explain allele-frequency covariance, places admixture into the{" "}
+      <Clade id="NewWorld">New World</Clade> clade from European herding stock, consistent with the near-complete replacement of
+      pre-contact American dog ancestry after European arrival.
     </p>
   </>,
 );
@@ -288,7 +303,8 @@ L(
   <>
     <p>
       Internal nodes are unsampled ancestors inferred from extant taxa, the{" "}
-      <strong>missing links</strong> of paleoanthropology.
+      <strong>missing links</strong> of paleoanthropology: hypotheses about ancestral states, not observed
+      genomes.
     </p>
     <MLFigure>
       Humans and gorillas descend from a hominine ancestor of ~8–10 Ma not known from fossils.
@@ -297,7 +313,8 @@ L(
       For dogs, the analogous node is the extinct Late Pleistocene source population. Here its
       genome joins at the wolf–dog divergence without altering topology, a simplification: real
       ancient genomes may reveal admixture that rearranges deep relationships, and would add a
-      directly dated calibration point.
+      directly dated calibration point, as ancient dog genomes already have for the earliest
+      dog lineages.
     </p>
   </>,
 );
@@ -322,7 +339,7 @@ L(
     <p>
       <strong>Part two.</strong> Bifurcating trees cannot represent reticulation, and recent
       admixture leaves long <Term id="haplotype">identical-by-descent</Term> (IBD) haplotypes. The authors summarized
-      cross-clade sharing as a circos plot (their Figure 4).
+      cross-clade sharing as a circos plot.
     </p>
     <p>
       The {nodes.length} populations run counterclockwise from the <strong>wolf</strong> in <Term id="cladogram">cladogram</Term> leaf order
@@ -349,14 +366,16 @@ L(
   <>
     <p>
       Recombination shortens IBD segments each meiosis, so long shared <strong><Term id="haplotype">haplotypes</Term></strong> imply
-      recent common ancestry. Haplotypes were phased with <code>BEAGLE</code> in 100-SNP windows
-      (≥232 kb). Within-clade sharing is high by expectation (median 9.74 vs 2.18 Mb between{" "}
+      recent common ancestry: two copies inherited from an ancestor <em>g</em> generations back are separated by
+      2<em>g</em> meioses, so the segment they share averages about 100/(2<em>g</em>) cM. Genotypes were phased into haplotypes with{" "}
+      <code>BEAGLE</code> and compared in 100-SNP windows (≥232 kb). Within-clade sharing is high by expectation (median 9.74 vs 2.18 Mb between{" "}
       <Term id="clade">clades</Term>; p &lt; 2.2e-16), so only interclade pairs above the 95th percentile (9,744,974 bp)
       are drawn: {links.length} ribbons.
     </p>
     <p>
       The <B c="EURA">Eurasier</B>, a 1970s composite of the <B c="CHOW">chow chow</B> (<Clade id="AsianSpitz">Asian spitz</Clade>), <B c="KEES">keeshond</B> (<Clade id="NordicSpitz">Nordic spitz</Clade>) and <B c="SAMO">Samoyed</B>{" "}
-      (unclustered), shares significant haplotypes with all three.
+      (unclustered), shares significant haplotypes with all three, a positive control for the
+      method.
     </p>
   </>,
 );
@@ -406,7 +425,7 @@ L(
     <p>
       High degree indicates a recent composite (the <B c="COOK">Chinook</B>, 1910s) or a popular donor. The <B c="GSD">German shepherd</B> is
       the latter, and is also implicated in spreading the MDR1 drug-sensitivity variant (~10% in
-      the breed).
+      the breed), a variant otherwise found mainly in the UK Rural herding breeds.
     </p>
   </>,
 );
@@ -431,7 +450,7 @@ L(
     <p>
       The authors interpret this as early exportation from Asia followed by widespread
       contribution to European toy breeds, a case where phylogeny alone misrepresents breed
-      relationships.
+      relationships: a tree assigns each breed one parent lineage, but the pug donated to many.
     </p>
   </>,
 );
@@ -455,9 +474,11 @@ L(
       Italian sample.
     </p>
     <p>
-      This reflects post-importation admixture. Importation bottlenecks are also visible in
+      This reflects post-importation admixture. Importation bottlenecks, in which a breed is
+      re-founded abroad from a few imported dogs, are also visible in
       inbreeding coefficients: US versus Chinese <B c="TIBM">Tibetan mastiffs</B> (F = 0.15 versus 0.07) and US versus
-      country-of-origin <B c="SALU">salukis</B> (F = 0.21 versus 0.10).
+      country-of-origin <B c="SALU">salukis</B> (F = 0.21 versus 0.10), where F is the inbreeding coefficient, the
+      probability that two alleles at a locus are identical by descent.
     </p>
   </>,
 );
@@ -506,13 +527,14 @@ L(
   <>
     <p>
       Interclade sharing rendered with hierarchical <strong>edge bundling</strong>: each edge is a
-      B-spline routed through internal nodes via the MRCA, so edges sharing tree paths coalesce,
-      and bundle density tracks admixture volume between subtrees.
+      curve routed through the tree&rsquo;s internal nodes via the MRCA, so edges sharing tree
+      paths merge, and bundle density tracks the volume of sharing between subtrees.
     </p>
     <p>
       117 breeds show strong interclade admixture, mostly within the past ~200 years. The <B c="EURA">Eurasier</B> shows
       the model&rsquo;s limit: a three-way composite cannot be represented by bifurcation, so
-      neighbor-joining places it between its sources.
+      neighbor-joining places it between its sources. Networks or admixture graphs, not
+      trees, are the right model for such breeds.
     </p>
   </>,
 );

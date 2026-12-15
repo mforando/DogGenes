@@ -1,5 +1,6 @@
 "use client";
 
+import { PAGES } from "@/lib/pages";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -108,16 +109,7 @@ export function Specimens({
   );
 }
 
-const PAGES = [
-  { href: "/", label: "The Evolution of Dogs" },
-  { href: "/tree", label: "Family Tree" },
-  { href: "/purpose", label: "Bred for purpose" },
-  { href: "/explorer", label: "Breed Explorer" },
-  { href: "/health", label: "Health & heredity" },
-  { href: "/names", label: "How we name our dogs" },
-  { href: "/popularity", label: "Most popular breeds" },
-  { href: "/game", label: "Dog Breed Game" },
-];
+// The tabs, in reading order, live in lib/pages.ts (the end of each tab links to the next).
 
 export function SiteNav() {
   // With trailingSlash the pathname may end in "/"; compare without it.
