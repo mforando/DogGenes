@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { memo, useMemo, type ReactNode } from "react";
 import { useMotionPaused } from "@/lib/motion";
 import { Lv } from "@/lib/readingLevel";
 import { B } from "./Hints";
@@ -18,7 +18,7 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 type Scene = { file: string; slug: string; job: string; alt: string; adult: ReactNode; puppy: ReactNode; duties: string[]; needs: string[] };
 
 /** Seven breeds at seven of the jobs on this page (each breed's job is the one the page gives it). */
-const SCENES: Scene[] = [
+export const SCENES: Scene[] = [
   {
     file: "herder",
     slug: "herders",
@@ -236,218 +236,66 @@ const SCENES: Scene[] = [
 ];
 
 /**
- * Under the Purpose tab's intro: a carousel of seven animated scenes (public/purpose/*.gif), each
- * faded into the page like the Evolution tab's campfire scene, with a caption naming the breed and
- * its job. Only the selected job, in the middle, moves; the others sit either side as grey, faded
- * stills (their first frames). Arrows, dots, a swipe or drag, the arrow keys, or a click on a
- * neighbour change it. With motion paused or reduced, the selected job is a still too.
+ * One job as a step of the Purpose tab's scroller: its name, its animated scene (public/purpose/*.gif,
+ * faded into the page like the Evolution tab's campfire), a caption naming the breed, what the job
+ * is and asks of a dog, its breeds and a link to its page. Only the step being read animates; the
+ * others show the scene's first frame, as does every step with motion paused or reduced.
+ * Memoized: hovering the network re-renders the page, not the steps.
  */
-export default function JobScenes() {
+export const JobStep = memo(function JobStep({
+  s,
+  i,
+  n,
+  active,
+  stepRef,
+}: {
+  s: Scene;
+  i: number;
+  n: number;
+  active: boolean;
+  stepRef: (i: number) => (el: HTMLElement | null) => void;
+}) {
   const still = useMotionPaused();
-  const [sel, setSel] = useState(0);
-  const [drag, setDrag] = useState(0); // px the track has been dragged, while a drag is on
-  const root = useRef<HTMLElement>(null);
-  const viewport = useRef<HTMLDivElement>(null);
-  const start = useRef<{ x: number; y: number; t: number; id: number } | null>(null);
-  const moved = useRef(false); // a drag just ended: don't treat its pointer-up as a click
-  const go = useCallback((i: number) => setSel(Math.max(0, Math.min(SCENES.length - 1, i))), []);
-  const step = useCallback((d: number) => setSel((s) => Math.max(0, Math.min(SCENES.length - 1, s + d))), []);
-
-  // Swipe or drag: the track follows the finger (or mouse) once it has moved sideways more than
-  // up or down; letting go past 50px, or a quick flick, moves one job. A mostly vertical move is
-  // left to the page's scroll, and a cancelled touch just springs back.
-  const onDown = (e: React.PointerEvent) => {
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    start.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId };
-    moved.current = false;
-  };
-  const onMove = (e: React.PointerEvent) => {
-    const st = start.current;
-    if (!st || st.id !== e.pointerId) return;
-    const dx = e.clientX - st.x;
-    const dy = e.clientY - st.y;
-    if (!moved.current) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
-        start.current = null; // a scroll, not a swipe
-        return;
-      }
-      if (Math.abs(dx) <= 6) return;
-      moved.current = true;
-      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    }
-    setDrag(dx);
-  };
-  const onUp = (e: React.PointerEvent) => {
-    const st = start.current;
-    start.current = null;
-    if (!st || !moved.current) return;
-    setDrag(0);
-    if (e.type === "pointercancel") return;
-    const dx = e.clientX - st.x;
-    const flick = Math.abs(dx) > 20 && e.timeStamp - st.t < 250;
-    if (dx < -50 || (flick && dx < 0)) step(1);
-    else if (dx > 50 || (flick && dx > 0)) step(-1);
-  };
-
-  // Trackpad: a two-finger sideways swipe over the scenes moves one job per gesture (the momentum
-  // that follows is ignored until the wheel goes quiet). Sideways wheel events are kept from the
-  // browser so they don't trigger its back/forward swipe.
-  useEffect(() => {
-    const el = viewport.current;
-    if (!el) return;
-    let acc = 0;
-    let locked = false;
-    let quiet = 0;
-    const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || e.ctrlKey) return;
-      e.preventDefault();
-      clearTimeout(quiet);
-      quiet = window.setTimeout(() => {
-        acc = 0;
-        locked = false;
-      }, 180);
-      if (locked) return;
-      acc += e.deltaX;
-      if (Math.abs(acc) > 40) {
-        step(acc > 0 ? 1 : -1);
-        locked = true;
-        acc = 0;
-      }
-    };
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => {
-      el.removeEventListener("wheel", onWheel);
-      clearTimeout(quiet);
-    };
-  }, [step]);
-
-  // Arrow keys (and Home / End) whenever the carousel is mostly on screen, not only while focus is in
-  // it, unless focus is in a field or another control that uses the arrows itself.
-  useEffect(() => {
-    const el = root.current;
-    if (!el) return;
-    let inView = false;
-    const io = new IntersectionObserver(([en]) => (inView = en.intersectionRatio >= 0.4), { threshold: [0, 0.4, 1] });
-    io.observe(el);
-    const onKey = (e: KeyboardEvent) => {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      const t = e.target as HTMLElement | null;
-      const inside = !!t && el.contains(t);
-      if (!inside) {
-        if (!inView) return;
-        if (t && t !== document.body && t.closest("input, textarea, select, [contenteditable], [role=slider], [role=tablist], [role=listbox], [role=menu], [role=dialog], [role=radiogroup]")) return;
-      }
-      if (e.key === "ArrowRight") step(1);
-      else if (e.key === "ArrowLeft") step(-1);
-      else if (e.key === "Home") go(0);
-      else if (e.key === "End") go(SCENES.length - 1);
-      else return;
-      e.preventDefault();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => {
-      io.disconnect();
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [go, step]);
-
+  const ref = useMemo(() => stepRef(i), [stepRef, i]);
   return (
-    <section
-      ref={root}
-      className="job-carousel"
-      aria-roledescription="carousel"
-      aria-label="Dogs at work: use the left and right arrow keys or swipe to change the job"
-      tabIndex={0}
-    >
-      <div
-        ref={viewport}
-        className={`job-viewport${drag ? " dragging" : ""}`}
-        onPointerDown={onDown}
-        onPointerMove={onMove}
-        onPointerUp={onUp}
-        onPointerCancel={onUp}
-      >
-        <div className="job-track" style={{ "--sel": sel, "--drag": `${drag}px` } as React.CSSProperties}>
-          {SCENES.map((s, i) => {
-            const on = i === sel;
-            return (
-              <figure
-                key={s.file}
-                className={`job-scene${on ? " is-selected" : ""}`}
-                role="group"
-                aria-roledescription="slide"
-                aria-label={`${i + 1} of ${SCENES.length}: ${s.job}`}
-                aria-current={on ? "true" : undefined}
-                onClickCapture={(e) => {
-                  // A drag isn't a click; a click on a neighbour selects it (its links wait until it's selected).
-                  if (moved.current || !on) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                  }
-                  if (!moved.current && !on) go(i);
-                }}
-                onFocus={() => !on && go(i)}
-              >
-                {/* The job's name, above its scene (the slide's aria-label already names it, so this is hidden from screen readers). */}
-                <p className="job-scene-title" aria-hidden="true">
-                  {s.job}
-                </p>
-                <img
-                  className="job-scene-img"
-                  src={`${BASE}/purpose/${s.file}.${on && !still ? "gif" : "jpg"}`}
-                  width={640}
-                  height={360}
-                  alt={s.alt}
-                  draggable={false}
-                />
-                <figcaption>
-                  <Lv puppy={s.puppy}>{s.adult}</Lv>
-                  <div className="job-spec">
-                    <p className="job-spec-h">The job</p>
-                    <ul className="job-spec-list">
-                      {s.duties.map((d) => (
-                        <li key={d}>{d}</li>
-                      ))}
-                    </ul>
-                    <p className="job-spec-h">Requirements</p>
-                    <ul className="job-spec-list">
-                      {s.needs.map((d) => (
-                        <li key={d}>{d}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <JobBreeds slug={s.slug} />
-                </figcaption>
-              </figure>
-            );
-          })}
+    <section ref={ref} data-index={i} id={s.slug} className={`step job-step${active ? " is-active" : ""}`} aria-labelledby={`h-${s.slug}`}>
+      <div className="card job-scene">
+        <p className="kicker">
+          Job {i} of {n}
+        </p>
+        <h2 id={`h-${s.slug}`} className="job-scene-title">
+          {s.job}
+        </h2>
+        <img
+          className="job-scene-img"
+          src={`${BASE}/purpose/${s.file}.${active && !still ? "gif" : "jpg"}`}
+          width={640}
+          height={360}
+          alt={s.alt}
+          loading={i > 2 ? "lazy" : undefined}
+        />
+        <p className="job-caption">
+          <Lv puppy={s.puppy}>{s.adult}</Lv>
+        </p>
+        <div className="job-spec">
+          <p className="job-spec-h">The job</p>
+          <ul className="job-spec-list">
+            {s.duties.map((d) => (
+              <li key={d}>{d}</li>
+            ))}
+          </ul>
+          <p className="job-spec-h">Requirements</p>
+          <ul className="job-spec-list">
+            {s.needs.map((d) => (
+              <li key={d}>{d}</li>
+            ))}
+          </ul>
         </div>
-      </div>
-      <div className="job-nav">
-        <button type="button" className="job-arrow" onClick={() => step(-1)} disabled={sel === 0} aria-label="Previous job">
-          ←
-        </button>
-        <div className="job-dots" role="tablist" aria-label="Jobs">
-          {SCENES.map((s, i) => (
-            <button
-              key={s.file}
-              type="button"
-              role="tab"
-              aria-selected={i === sel}
-              aria-label={s.job}
-              title={s.job}
-              className={i === sel ? "on" : ""}
-              onClick={() => go(i)}
-            />
-          ))}
-        </div>
-        <button type="button" className="job-arrow" onClick={() => step(1)} disabled={sel === SCENES.length - 1} aria-label="Next job">
-          →
-        </button>
+        <JobBreeds slug={s.slug} />
       </div>
     </section>
   );
-}
+});
 
 /**
  * The foot of a job's card: every study breed in the job's category as its LilPuppies dog in its
@@ -470,7 +318,7 @@ function JobBreeds({ slug }: { slug: string }) {
           return (
             <li key={c} title={name}>
               {hasBreedPage(c) ? (
-                <Link href={breedPath(c)} aria-label={name} tabIndex={-1} draggable={false}>
+                <Link href={breedPath(c)} aria-label={name} tabIndex={-1}>
                   {icon}
                 </Link>
               ) : (
@@ -482,7 +330,7 @@ function JobBreeds({ slug }: { slug: string }) {
           );
         })}
       </ul>
-      <Link href={jobPath(slug)} className="job-more" draggable={false}>
+      <Link href={jobPath(slug)} className="job-more">
         Learn more about {job.name.toLowerCase()} <span aria-hidden="true">→</span>
       </Link>
     </div>

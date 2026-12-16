@@ -1311,7 +1311,7 @@ body::before {
 
 /* ---------- site-wide footer: per-page citations + credit ---------- */
 .site-footer {
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2rem 3rem; align-items: start;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2rem 3rem; align-items: start;
   padding: 2.4rem var(--gutter) 2.8rem; margin-top: 2rem;
   border-top: 1px solid var(--rule); background: #0a0d0c; font-family: var(--font-label);
 }
@@ -1324,7 +1324,8 @@ body::before {
 .sf-lic { color: var(--ink-3); font-size: 0.76rem; }
 .sf-all { font-size: 0.8rem; color: var(--ink-3); margin: 1rem 0 0; }
 .sf-all a { color: var(--gold); }
-.sf-me { text-align: right; min-width: 12rem; }
+.sf-me, .sf-give { text-align: right; } /* the Donate column sits left of the credit */
+.sf-me { min-width: 12rem; }
 .sf-linkedin {
   display: inline-flex; align-items: center; gap: 0.55rem; text-decoration: none; color: var(--ink);
   border: 1px solid var(--gold-dim); padding: 0.55rem 0.9rem; font-size: 0.92rem; transition: background .2s ease, color .2s ease;
@@ -1333,7 +1334,7 @@ body::before {
 .sf-linkedin:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 @media (max-width: 760px) {
   .site-footer { grid-template-columns: 1fr; }
-  .sf-me { text-align: left; }
+  .sf-me, .sf-give { text-align: left; }
 }
 .ancient-age { font-size: 0.74rem !important; font-weight: 600; color: var(--gold) !important; margin: 0 !important; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ancient-age.unknown { color: var(--ink-3) !important; font-style: italic; font-weight: 500; }
@@ -1604,10 +1605,10 @@ body::before {
 .face-morph { position: absolute; z-index: 0; left: calc(100% - 22vmax); top: 26vmax; transform: translate(-50%, -50%); width: 24vmax; pointer-events: none; }
 .face-ring { position: relative; width: 100%; aspect-ratio: 1; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 1px rgba(236, 229, 211, 0.25), 0 0 0 10px rgba(236, 229, 211, 0.04), 0 20px 60px rgba(0, 0, 0, 0.55); background: #0a0d0c; }
 .face-ring video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
-.face-name { position: absolute; top: calc(100% + 1rem); left: 50%; transform: translateX(-50%); white-space: nowrap; margin: 0; font-family: var(--font-label); font-size: 0.8rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); text-align: center; min-height: 1.3em; }
+.face-name { position: absolute; top: calc(100% + 1rem); left: 50%; transform: translateX(-50%); white-space: nowrap; margin: 0; font-family: var(--font-label); font-size: 0.8rem; letter-spacing: 0.16em; text-transform: uppercase; color: #fff; text-align: center; min-height: 1.3em; }
 .face-name { display: flex; align-items: center; gap: 0.55rem; }
-/* The current breed's LilPuppies dog, in the label's gold, before its name. */
-.face-glyph { font-family: "LilPuppies"; font-size: 2.4em; line-height: 1; letter-spacing: 0; text-transform: none; }
+/* The current breed's LilPuppies dog, in gold, before its name (the name itself is white). */
+.face-glyph { font-family: "LilPuppies"; font-size: 2.4em; line-height: 1; letter-spacing: 0; text-transform: none; color: var(--gold); }
 @media (max-width: 760px) { .face-morph { width: 46vw; opacity: 0.4; } .face-name { display: none; } }
 /* Evolution / Family Tree intros on desktop: the heading and intro, the morph (or helix) and the rings
    all centered on the screen's vertical middle. Equal top and bottom padding keep that middle the
@@ -2166,6 +2167,7 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2
 :root[data-theme="light"] .dg-ai li.hit .dg-ai-bar span { background: #0e7743; }
 /* The face in the history header. */
 :root[data-theme="light"] .face-ring { box-shadow: 0 0 0 1px rgba(13, 31, 24, 0.25), 0 0 0 10px rgba(13, 31, 24, 0.04), 0 20px 60px rgba(13, 31, 24, 0.25); }
+:root[data-theme="light"] .face-name { color: var(--ink); } /* white would vanish on the light page */
 
 /* Fills use the dark theme's own bright gold with dark ink on top (9:1); --gold above is the
    deeper amber that text and thin chart marks need on white. */
@@ -2523,21 +2525,63 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 }
 .scene-on .stage-scene { opacity: 1; pointer-events: auto; transform: none; }
 .scene-on .stage-timeline { opacity: 0; pointer-events: none; transform: translateY(-12px); }
-/* Purpose tab: the job scenes carousel under the intro (JobScenes.tsx), Flickity-style: the
-   selected job centred and moving, its neighbours either side as grey, faded stills. */
-.job-carousel { --cell: clamp(260px, 44vw, 540px); --gap: clamp(14px, 2.4vw, 32px); margin: -0.5rem 0 3rem; outline: none; }
-.job-carousel:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; border-radius: 4px; }
-.job-viewport { overflow: hidden; overflow: clip; overflow-clip-margin: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
-.job-viewport.dragging { cursor: grabbing; }
-.job-track { display: flex; width: 100%; gap: var(--gap); transform: translateX(calc(50% - var(--cell) / 2 - var(--sel) * (var(--cell) + var(--gap)) + var(--drag))); transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
-.job-viewport.dragging .job-track { transition: none; }
-.job-scene { flex: 0 0 var(--cell); margin: 0; opacity: 0.38; transition: opacity .35s ease; cursor: pointer; }
-.job-scene.is-selected { opacity: 1; cursor: auto; }
-.job-scene:not(.is-selected) .job-scene-img { filter: grayscale(1); }
-.job-scene-img { transition: filter .35s ease; pointer-events: none; }
-.job-scene figcaption { font-family: var(--font-label); font-size: 0.92rem; line-height: 1.5; color: var(--ink-2); margin-top: 0.4rem; }
-.job-scene figcaption strong { color: var(--ink); font-weight: 600; }
-.job-scene-title { margin: 0 0 0.6rem; font-family: var(--font-display); font-weight: 500; font-size: clamp(1.4rem, 1.1rem + 1vw, 2rem); line-height: 1.1; color: #dc9bff; text-align: center; }
+/* The Purpose tab's scroller (PurposePage.tsx): each job is a step card with its name, scene and
+   description; the network of jobs and breeds is pinned beside the steps. */
+.job-scrolly .step { min-height: 100svh; }
+.job-scrolly .card { max-width: 34rem; }
+.job-scene-img { display: block; margin: 0 -0.4rem; width: calc(100% + 0.8rem); }
+.job-caption { font-family: var(--font-label); font-size: 0.92rem; line-height: 1.5; margin-top: 0.4rem; }
+.job-caption strong { color: var(--ink); font-weight: 600; }
+.job-scrolly .card .job-caption, .job-scrolly .job-spec, .job-scrolly .job-breeds { font-family: var(--font-label); font-size: 0.92rem; line-height: 1.5; color: var(--ink-2); }
+.job-scrolly .card .job-spec-h { font-size: 0.72rem; color: var(--gold); margin: 0 0 0.35rem; }
+/* The pinned network: as large as the space allows (a square as tall as the screen, less room for
+   the fixed reading-level switch above it), with the families' legend in a column to its right. */
+.job-scrolly .figure { padding: 60px 0 16px; }
+.job-scrolly .figure-stage { min-height: 0; height: 100%; }
+.job-network-wrap { flex: 1 1 auto; min-width: 0; height: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 1.2vw, 20px); }
+/* (the network's shape is set from its drawing, JobNetwork.tsx; square until then) */
+.job-scrolly .job-network { flex: 0 1 auto; min-width: 0; height: 100%; aspect-ratio: 1; max-width: none; margin: 0; }
+/* Desktop: the steps' column is as wide as their cards and no wider, so the network gets the rest. */
+@media (min-width: 901px) {
+  .scrolly.job-scrolly { grid-template-columns: minmax(280px, min(32rem, 38%)) minmax(0, 1fr); gap: 0 clamp(16px, 2vw, 32px); }
+}
+/* Narrower desktops: the legend wraps in rows under the network instead of taking a column beside it. */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .job-network-wrap { flex-direction: column; gap: 10px; }
+  .job-scrolly .job-network { flex: 0 1 auto; width: 100%; height: auto; min-height: 0; }
+  .job-network-wrap .jn-legend { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 0.2rem 0.8rem; max-width: 100%; }
+}
+/* Wide desktops: the network is as tall as the screen (less the figure's 60px + 16px padding), and
+   its column is exactly that wide plus the legend (--jn-ar, --jn-leg: set by JobNetwork.tsx). The
+   steps take the rest, so their cards can widen instead of leaving a gap before the network. */
+@media (min-width: 1201px) {
+  .scrolly.job-scrolly { grid-template-columns: minmax(min(32rem, 38%), 1fr) minmax(0, calc((100svh - 76px) * var(--jn-ar, 1) + clamp(8px, 1.2vw, 20px) + var(--jn-leg, 160px))); }
+  .job-scrolly .card { max-width: min(100%, 44rem); }
+  .job-scrolly .step { justify-content: flex-end; }
+}
+.job-scrolly .job-network svg { width: 100%; height: 100%; }
+/* The families' colours, one per line, in the ring's clockwise order (desktop only). */
+.jn-legend { flex: none; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.22rem; font-family: var(--font-label); font-size: 0.72rem; line-height: 1.25; color: var(--ink-2); }
+.jn-legend li { display: flex; align-items: center; gap: 0.45em; white-space: nowrap; }
+.jn-legend i { width: 0.75em; height: 0.75em; border-radius: 2px; flex: none; }
+.jn-legend li { cursor: default; padding: 0.05rem 0.3rem; margin: 0 -0.3rem; border-radius: 3px; outline: none; transition: opacity .15s ease, color .15s ease; }
+.jn-legend li:hover, .jn-legend li:focus-visible, .jn-legend li.on { color: var(--ink); }
+.jn-legend li:focus-visible { box-shadow: 0 0 0 1.5px var(--gold); }
+.jn-legend.lit li { opacity: 0.4; }
+.jn-legend.lit li.on { opacity: 1; }
+@media (max-width: 900px) {
+  .jn-legend { display: none; }
+  .job-scrolly .figure { padding: 8px 0 0; }
+}
+/* Desktop: the first step's card starts level with the top of the network (both sit 60px below the
+   top of the scroller: the figure's top padding). */
+@media (min-width: 901px) {
+  .job-scrolly .steps { padding-top: 60px; }
+  .job-scrolly .step:first-child { align-items: flex-start; }
+}
+.purpose-intro { padding-bottom: 0; }
+.purpose-intro .pairs-head { margin-bottom: 0; }
+.job-scrolly .card h2.job-scene-title { margin: 0 0 0.8rem; color: #dc9bff; }
 /* Each job's description: what the dogs do for people, then the traits the breeds were selected for. */
 .job-spec { margin-top: 0.9rem; padding-top: 0.8rem; border-top: 1px solid var(--rule); }
 .job-spec-h { margin: 0 0 0.35rem; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
@@ -2564,34 +2608,42 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 .job-network svg { display: block; width: 100%; height: auto; overflow: hidden; }
 .jn-narrow .jn-name { display: none; }
 .jn-narrow .jn-breed circle { r: 5; }
-.jn-links line { stroke-width: 1; opacity: 0.32; transition: opacity .15s ease; }
+.jn-links path { fill: none; stroke-width: 1; opacity: 0.32; transition: opacity .15s ease; }
 .jn-breed circle { transition: r .15s ease; }
 .jn-name { font-family: var(--font-label); font-size: 10.5px; fill: var(--ink-2); transition: opacity .15s ease; }
 .jn-hit { fill: transparent; }
+.jn-fam-hit { fill: transparent; outline: none; cursor: default; }
+.jn-fam-hit:focus-visible { stroke: var(--gold); stroke-width: 2; }
+.jn-fams path { transition: opacity .15s ease; }
 .jn-job { cursor: default; outline: none; }
-.jn-job circle { fill: var(--bg-raise); stroke: var(--ink-3); stroke-width: 1.2; transition: stroke .15s ease, opacity .15s ease; }
+.jn-job circle { fill: #3a0059; stroke: var(--ink-3); stroke-width: 1.2; transition: stroke .15s ease, opacity .15s ease; }
 .jn-job:focus-visible circle { stroke: var(--gold); stroke-width: 2.5; }
-.jn-job-name { font-family: var(--font-label); font-size: 13px; fill: var(--ink); text-anchor: middle; pointer-events: none; }
-.jn-job-n { font-family: var(--font-display); font-size: 20px; fill: var(--ink-2); text-anchor: middle; pointer-events: none; }
-.jn-focus .jn-links line { opacity: 0.05; }
-.jn-focus .jn-links line.on { opacity: 0.95; stroke-width: 1.6; }
-.jn-focus .jn-name { opacity: 0.3; }
-.jn-focus .jn-breed.on .jn-name { opacity: 1; fill: var(--ink); }
-.jn-focus .jn-breed.on circle { r: 6; }
+.jn-job-name { font-family: var(--font-label); font-size: 13px; fill: #e9e2d0; text-anchor: middle; pointer-events: none; }
+/* A job hovered: everything else fades. */
+.jn-focus .jn-links path { opacity: 0.05; }
+.jn-focus .jn-links path.on { opacity: 0.95; stroke-width: 1.6; }
 .jn-focus .jn-job { opacity: 0.4; }
 .jn-focus .jn-job.on { opacity: 1; }
-.jn-focus .jn-job.on circle { stroke: var(--gold); stroke-width: 2; }
-@media (prefers-reduced-motion: reduce) { .jn-links line, .jn-name, .jn-job circle, .jn-breed circle { transition: none; } }
-.job-nav { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
-.job-arrow { font: inherit; font-size: 1.1rem; line-height: 1; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid var(--rule); background: var(--bg-raise); color: var(--ink); cursor: pointer; }
-.job-arrow:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
-.job-arrow:disabled { opacity: 0.35; cursor: default; }
-.job-arrow:focus-visible, .job-dots button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
-.job-dots { display: flex; gap: 0.55rem; }
-.job-dots button { width: 10px; height: 10px; padding: 0; border-radius: 50%; border: 0; background: var(--ink-3); opacity: 0.5; cursor: pointer; }
-.job-dots button.on { background: var(--gold); opacity: 1; }
-@media (max-width: 900px) { .job-carousel { --cell: 78vw; } }
-@media (prefers-reduced-motion: reduce) { .job-track, .job-scene, .job-scene-img { transition: none; } }
+/* A breed or a family hovered: a dark layer over the inner circle; its lines and jobs sit above it. */
+/* The same layer as the first tab's (.hint-dim): near-black in dark mode, the page's own background in light mode. */
+.jn-overlay { fill: rgb(5, 8, 7); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+.jn-dark .jn-overlay { opacity: 0.82; }
+:root[data-theme="light"] .jn-overlay { fill: var(--bg); }
+:root[data-theme="light"] .jn-dark .jn-overlay { opacity: 0.85; }
+.jn-links, .jn-overlay { pointer-events: none; }
+.jn-links-top path { opacity: 0.95; stroke-width: 1.6; }
+/* Any hover: the breeds' names and the families' bands outside it fade; the hovered job glows. */
+.jn-any .jn-name { opacity: 0.3; }
+.jn-any .jn-breed.on .jn-name { opacity: 1; fill: var(--ink); }
+.jn-any .jn-breed.on circle { r: 6; }
+.jn-any .jn-job.on circle { stroke: var(--gold); stroke-width: 2; }
+.jn-any .jn-fams path { opacity: 0.25; }
+.jn-any .jn-fams path.on { opacity: 1; }
+.jn-job-name.outside { fill: var(--ink); }
+/* A scroller step's job: only that job, its lines and its breeds show; the rest are hidden. */
+.jn-job, .jn-breed { transition: opacity .25s ease; }
+.jn-step .jn-links path:not(.on), .jn-step .jn-job:not(.on), .jn-step .jn-breed:not(.on) { opacity: 0; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .jn-overlay, .jn-links path, .jn-name, .jn-job circle, .jn-breed circle, .jn-job, .jn-breed { transition: none; } }
 .campfire { margin: 0; width: 100%; display: flex; flex-direction: column; align-items: center; }
 /* Soft edges: each side fades into the page background over its outer ~10%, the rest shows in full. */
 .campfire-img, .job-scene-img {
@@ -2690,3 +2742,52 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 }
 /* A word that is highlighted or open (a first tap on a touch screen has no hover) looks hovered. */
 .hint[aria-expanded="true"] { color: var(--gold); border-bottom-color: var(--gold); }
+/* Donate page (app/donate). */
+/* A wide column, centred on the page: the intro, the "Where to give" heading, the profiles and the closing line. */
+.donate-page > *, .donate-page .pairs-head { max-width: 72rem; margin-left: auto; margin-right: auto; }
+.donate-page .pairs-head .pairs-lede { max-width: none; }
+.donate-page .pairs-lede + .pairs-lede { margin-top: 0.9rem; }
+.donate-note { color: #e7526d; } /* the "not affiliated" note */
+/* "dogs" in the heading, styled like the DOGS logo in the nav (.site-mark) at the heading's size. */
+.donate-mark { color: var(--gold); font-family: var(--font-display); font-style: italic; text-transform: uppercase; letter-spacing: 0; }
+.donate-orgs { list-style: none; margin: 0 auto 2.5rem; padding: 0; display: grid; gap: 1.5rem; }
+.donate-org { border: 1px solid var(--rule); border-left: 2px solid var(--gold); padding: 1.4rem 1.6rem; background: var(--bg-raise); }
+.donate-org h3 { margin: 0 0 0.7rem; font-size: 1.35rem; }
+.donate-about { margin: 0 0 1rem; color: var(--ink-2); line-height: 1.6; }
+.donate-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.8rem 1.4rem; margin: 0 0 1.3rem; font-family: var(--font-label); }
+.donate-facts dt { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin: 0 0 0.2rem; }
+.donate-facts dd { margin: 0; font-size: 0.9rem; color: var(--ink); line-height: 1.4; }
+.donate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.4rem; margin: 0 0 1rem; font-family: var(--font-label); }
+.donate-btn { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.6rem 1.15rem; border-radius: 999px; background: var(--gold); color: var(--bg); text-decoration: none; font-size: 0.92rem; font-weight: 600; transition: filter .15s ease; }
+.donate-btn:hover { filter: brightness(1.08); }
+.donate-btn:focus-visible, .donate-site:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.donate-site { color: var(--gold); text-decoration: none; border-bottom: 1px solid var(--gold-dim); font-size: 0.9rem; }
+.donate-src { margin: 0; font-family: var(--font-label); font-size: 0.76rem; color: var(--ink-3); }
+.donate-src a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--rule); }
+/* Donate page, printed or saved as a PDF: Letter/A4 with real margins, ink on white (the light
+   palette), only the page's own content (no nav, switches, skip link or footer), each profile kept
+   whole on one page, and the websites' addresses written out for paper. */
+@page donate { margin: 0.75in 0.7in; }
+@media print {
+  html:has(.donate-page) {
+    color-scheme: light;
+    --bg: #fff; --bg-raise: #fff; --rule: #bcd0c6;
+    --ink: #0d1f18; --ink-2: #24453a; --ink-3: #3e5f53;
+    --gold: #b24e00; --gold-dim: #d06800;
+    background: #fff;
+  }
+  html:has(.donate-page) body { page: donate; background: #fff; color: var(--ink); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  html:has(.donate-page) body::before,
+  html:has(.donate-page) :is(.site-nav, .nav-tools, .skip-link, .gloss, .level-pin, .site-footer, .chapter-next, .rotate-hint) { display: none !important; }
+  .donate-page { padding: 0; max-width: none; margin: 0; }
+  .donate-page > *, .donate-page .pairs-head { max-width: none; }
+  .donate-page .pairs-head { padding-top: 0; margin-bottom: 1.6rem; }
+  .donate-page .pairs-head, .donate-page h2, .donate-page h3 { break-after: avoid; }
+  .donate-page .pairs-lede { orphans: 3; widows: 3; }
+  .donate-orgs { gap: 1.1rem; margin-bottom: 1.4rem; }
+  .donate-org { background: none; padding: 1.1rem 1.3rem; break-inside: avoid; }
+  .donate-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .donate-btn { background: none; color: var(--gold); border: 1.5px solid var(--gold); filter: none; }
+  .donate-site::after { content: " (" attr(href) ")"; color: var(--ink-3); border: 0; }
+  .donate-page a { text-decoration: none; }
+}

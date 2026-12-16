@@ -137,6 +137,7 @@ const BY_PAGE: Record<string, CiteKey[]> = {
   "/game": ["dogceo", "stanfordDogs", "resnet", "akc"],
   "/sources/breeds": ["wikiFacts"],
   "/about": [],
+  "/donate": [],
   "/popularity": ["akc", "tidytuesday", "wikiFacts", "wikiTopBreeds", "parker", "dogceo", "commons"],
 };
 

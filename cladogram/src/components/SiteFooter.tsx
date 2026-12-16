@@ -36,6 +36,15 @@ export default function SiteFooter() {
           <Link href="/breeds/">Every breed on the family tree, A to Z →</Link>
         </p>
       </div>
+      <div className="sf-give">
+        <p className="sf-h">Like this project?</p>
+        <Link className="sf-linkedin sf-donate" href="/donate/">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
+            <path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+          </svg>
+          Donate
+        </Link>
+      </div>
       <div className="sf-me">
         <p className="sf-h">Made by Mason Forando</p>
         <a className="sf-linkedin" href={LINKEDIN} target="_blank" rel="noopener noreferrer">
