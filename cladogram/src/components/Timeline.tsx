@@ -71,8 +71,14 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
       .attr("role", "img")
       .attr("aria-label", "Timeline of dog history, from breeds created in the last 200 years back to the split with wolves 40,000 years ago.");
     const defs = svg.append("defs");
-    defs.append("clipPath").attr("id", "tl-plot").append("rect").attr("x", X0 - 64).attr("y", 0).attr("width", X1 - X0 + 88).attr("height", H);
-    const plot = svg.append("g").attr("clip-path", "url(#tl-plot)");
+    // The plot is clipped by a nested viewport (same rectangle, same coordinates) rather than a
+    // clipPath: with a clipPath, every element moved during a zoom invalidated the shared clip
+    // resource and so every other clipped element too.
+    const plot = svg.append("svg")
+      .attr("x", X0 - 64).attr("y", 0).attr("width", X1 - X0 + 88).attr("height", H)
+      .attr("viewBox", `${X0 - 64} 0 ${X1 - X0 + 88} ${H}`)
+      .attr("overflow", "hidden")
+      .append("g");
 
     // ---------- Ice Age band (deep view) ----------
     const ICE_END = 11700, LGM: [number, number] = [26000, 20000];
@@ -293,8 +299,12 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
           return g;
         })
         .attr("transform", (d) => `translate(${x(d.at)},0)`);
-      tk.select("text").text((d) => d.label);
-      axisLabel.text(calendar ? "year →" : "years ago →");
+      // Text is rewritten only when it changes: rewriting it replaces the text node every frame of a zoom.
+      tk.select<SVGTextElement>("text").each(function (d) {
+        if (this.textContent !== d.label) this.textContent = d.label;
+      });
+      const axisText = calendar ? "year →" : "years ago →";
+      if (axisLabel.text() !== axisText) axisLabel.text(axisText);
 
       // Ice band
       const iceL = Math.max(X0 - 14, x(TIME_MAX * 3));
@@ -312,6 +322,9 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
 
       // Deep events
       ev.each(function (d) {
+        // An event that is hidden and not fading is skipped; it is placed again when shown
+        // (the view change that shows it redraws before it fades in).
+        if (!show.has(d.id) && this.getAttribute("opacity") === "0") return;
         const g = d3.select(this);
         const y = laneY(d.lane);
         const isRange = Array.isArray(d.at);
@@ -333,8 +346,8 @@ export default function Timeline({ view, spot = null }: { view: TimelineView; sp
       // Modern markers ride the axis and fade as we zoom out.
       modern.attr("opacity", modernness).attr("pointer-events", modernness > 0.5 ? null : "none");
       ms.attr("transform", (d) => `translate(${x(NOW - d.year)},0)`);
-      modernMarkers.place(x);
-      ancientMarkers.place(x);
+      if (modernness > 0) modernMarkers.place(x); // a faded-out row needn't move
+      if (ancientOn > 0) ancientMarkers.place(x);
       ancient.attr("opacity", ancientOn).attr("pointer-events", ancientOn > 0.5 ? null : "none");
       uk.attr("opacity", ancientOn).attr("pointer-events", ancientOn > 0.5 ? null : "none");
     }

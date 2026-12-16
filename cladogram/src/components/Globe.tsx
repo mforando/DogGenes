@@ -28,8 +28,10 @@ type Props = {
   quietTip?: boolean;
 };
 
-const topo = world as unknown as Topology<{ countries: GeometryCollection }>;
-const land = feature(topo, topo.objects.countries);
+const topo = world as unknown as Topology<{ countries: GeometryCollection; land: GeometryCollection }>;
+// The land as one merged shape (it is filled without outlines, so it looks the same as filling every
+// country, at about half the geometry to project each frame).
+const land = feature(topo, topo.objects.land);
 const borders = mesh(topo, topo.objects.countries, (a, b) => a !== b);
 const graticule = d3.geoGraticule10();
 
@@ -129,6 +131,25 @@ export default function Globe({ colorOf, highlight, selected, onSelect, fly, onH
 
     let current: Pick<Props, "colorOf" | "highlight" | "selected"> = { colorOf: () => tone("#e9e2d0", LIGHT.ink), highlight: [], selected: null };
 
+    // Colors and highlight change only when the page restyles the globe (style()); a spin frame
+    // just moves things. So the style pass runs on style(), and every frame only reprojects.
+    function paintPins() {
+      const r = Math.min(8, 3.4 + k * 0.7);
+      const hl = new Set(current.highlight);
+      pins.each(function (d) {
+        const sel = d.code === current.selected;
+        const on = hl.size === 0 || hl.has(d.code) || sel;
+        d3.select(this)
+          .attr("r", sel ? r + 3 : r)
+          .attr("fill", current.colorOf(d.code))
+          .attr("fill-opacity", on ? 1 : 0.18)
+          .attr("stroke", sel ? tone("#e8b74a", LIGHT.gold) : tone("#0d1110", LIGHT.bg))
+          .attr("stroke-width", sel ? 2.5 : 1);
+      });
+    }
+    let paintedK = NaN; // pin radius depends on the zoom
+    let builtTag = ""; // the name tag on screen (breed and pin size)
+
     function render() {
       apply();
       svg.attr("viewBox", `0 0 ${S} ${S}`).attr("width", S).attr("height", S);
@@ -139,20 +160,20 @@ export default function Globe({ colorOf, highlight, selected, onSelect, fly, onH
       borderPath.attr("d", path);
       const center: [number, number] = [-rot[0], -rot[1]];
       const r = Math.min(8, 3.4 + k * 0.7);
-      const hl = new Set(current.highlight);
+      if (k !== paintedK) {
+        paintedK = k;
+        paintPins();
+      }
       pins.each(function (d) {
         const visible = d3.geoDistance([d.plon, d.plat], center) < Math.PI / 2 - 0.02;
+        if (!visible) {
+          if (this.getAttribute("display") !== "none") this.setAttribute("display", "none");
+          return; // a dot on the far side needn't be moved
+        }
         const [x, y] = proj([d.plon, d.plat]) ?? [0, 0];
-        const sel = d.code === current.selected;
-        const on = hl.size === 0 || hl.has(d.code) || sel;
-        d3.select(this)
-          .attr("display", visible ? null : "none")
-          .attr("cx", x).attr("cy", y)
-          .attr("r", sel ? r + 3 : r)
-          .attr("fill", current.colorOf(d.code))
-          .attr("fill-opacity", on ? 1 : 0.18)
-          .attr("stroke", sel ? tone("#e8b74a", LIGHT.gold) : tone("#0d1110", LIGHT.bg))
-          .attr("stroke-width", sel ? 2.5 : 1);
+        if (this.hasAttribute("display")) this.removeAttribute("display");
+        this.setAttribute("cx", String(x));
+        this.setAttribute("cy", String(y));
       });
       leaders.each(function (d) {
         const moved = Math.hypot(d.plat - d.lat, d.plon - d.lon) > 0.35;
@@ -162,16 +183,25 @@ export default function Globe({ colorOf, highlight, selected, onSelect, fly, onH
         d3.select(this).attr("display", visible ? null : "none")
           .attr("x1", a[0]).attr("y1", a[1]).attr("x2", b[0]).attr("y2", b[1]);
       });
-      // Name tag for the selected breed.
-      label.selectAll("*").remove();
+      // Name tag for the selected breed: built (and measured) once per breed and zoom, then only
+      // moved each frame, so a spinning globe never measures text.
       const s = PINS.find((p) => p.code === current.selected);
-      if (s && d3.geoDistance([s.plon, s.plat], center) < Math.PI / 2 - 0.02) {
-        const [x, y] = proj([s.plon, s.plat])!;
-        const t = label.append("text").attr("x", x).attr("y", y - r - 10).attr("text-anchor", "middle")
-          .attr("class", "globe-tag").text(data.breeds[s.code].name);
-        const bb = (t.node() as SVGTextElement).getBBox();
-        label.insert("rect", "text").attr("x", bb.x - 6).attr("y", bb.y - 3).attr("width", bb.width + 12)
-          .attr("height", bb.height + 6).attr("rx", 3).attr("fill", tone("rgba(10,13,12,0.88)", "rgba(246,242,232,0.9)")).attr("stroke", tone("#a8842f", LIGHT.goldDim));
+      const shown = !!s && d3.geoDistance([s.plon, s.plat], center) < Math.PI / 2 - 0.02;
+      const tagKey = s ? `${s.code}|${r}` : "";
+      if (!shown) label.attr("display", "none");
+      else {
+        if (tagKey !== builtTag) {
+          builtTag = tagKey;
+          label.attr("display", null); // measured below, so it must be displayed
+          label.selectAll("*").remove();
+          const t = label.append("text").attr("x", 0).attr("y", -r - 10).attr("text-anchor", "middle")
+            .attr("class", "globe-tag").text(data.breeds[s!.code].name);
+          const bb = (t.node() as SVGTextElement).getBBox();
+          label.insert("rect", "text").attr("x", bb.x - 6).attr("y", bb.y - 3).attr("width", bb.width + 12)
+            .attr("height", bb.height + 6).attr("rx", 3).attr("fill", tone("rgba(10,13,12,0.88)", "rgba(246,242,232,0.9)")).attr("stroke", tone("#a8842f", LIGHT.goldDim));
+        }
+        const [x, y] = proj([s!.plon, s!.plat])!;
+        label.attr("display", null).attr("transform", `translate(${x},${y})`);
       }
     }
 
@@ -261,6 +291,7 @@ export default function Globe({ colorOf, highlight, selected, onSelect, fly, onH
     api.current = {
       style: (p) => {
         current = p;
+        paintPins();
         render();
       },
       fly: flyTo,

@@ -113,7 +113,7 @@ export default function PuppyStory() {
         intro={<p>Here are two science words you&rsquo;ll see. Tap any underlined word to see what it means.</p>}
       />
       <GlossaryButton terms={GLOSSARY} watch={GLOSSARY_WATCH} />
-      <main className="scrolly puppy-story">
+      <main className="scrolly puppy-story has-dock">
         <div className="figure">
           <p className="sr-only" aria-live="polite" aria-atomic="true">
             {`Step ${active + 1} of ${PUPPY_STEPS.length}: ${step.title}.`}

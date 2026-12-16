@@ -359,18 +359,27 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
     // hover, over the family's own highlight, which comes back when it's let go.
     let panelCode: string | null = null;
     const shownHover = (): HoverOn => (panelCode ? { kind: "breed", code: panelCode } : hoverOn);
+    // A sweep across the wheel crosses several wedges per frame: restyle once per frame, for
+    // wherever the pointer is by then.
+    let hoverFrame = 0;
     function setHover(h: HoverOn) {
       if (!h && !hoverOn) return;
       if (hoverKey(h) === hoverKey(hoverOn)) return;
       hoverOn = h;
       if (textFocusRef.current) return; // the text's highlight is showing; this one waits
       if (panelCode) return; // the panel's breed is showing; this one waits
-      DUR = FULL * 0.35; // hovers restyle quickly
-      try {
-        update(h ? hoverView(h) : stepView, h ? null : stepSel);
-      } finally {
-        DUR = FULL;
-      }
+      if (hoverFrame) return;
+      hoverFrame = requestAnimationFrame(() => {
+        hoverFrame = 0;
+        if (textFocusRef.current || panelCode) return;
+        const now = hoverOn;
+        DUR = FULL * 0.35; // hovers restyle quickly
+        try {
+          update(now ? hoverView(now) : stepView, now ? null : stepSel);
+        } finally {
+          DUR = FULL;
+        }
+      });
     }
 
     // The breed under the pointer, once its hover has been reported (highlight + wolf trace).
@@ -397,22 +406,63 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
       .attr("pointer-events", "stroke");
 
     // ---------- tooltip ----------
-    function placeTip(ev: PointerEvent | FocusEvent | MouseEvent) {
-      const box = el.getBoundingClientRect();
-      let x: number, y: number;
-      if ("clientX" in ev && ev.clientX) {
-        x = ev.clientX - box.left;
-        y = ev.clientY - box.top;
-      } else {
-        const r = (ev.target as Element).getBoundingClientRect();
-        x = r.left + r.width / 2 - box.left;
-        y = r.top + r.height / 2 - box.top;
+    // The tooltip's HTML is rebuilt only when it shows something new (a pointer move within one
+    // wedge just moves it). Measuring and placing it waits for the next frame, so the page is laid
+    // out once per frame rather than once per pointer move, and the size is measured once per content.
+    let tipKey = "";
+    let tipW = 0;
+    let tipH = 0;
+    let tipStale = true; // content changed since the size was measured
+    function tipHtml(key: string, html: () => string) {
+      if (key !== tipKey || !tip.classed("on")) {
+        tip.html(html()).classed("on", true);
+        tipKey = key;
+        tipStale = true;
+        tip.selectAll("img").on("load", () => {
+          tipStale = true; // a photo arriving later can change the size
+          if (lastAt) schedulePlace();
+        });
       }
-      const tw = (tip.node() as HTMLElement).offsetWidth;
-      const th = (tip.node() as HTMLElement).offsetHeight;
-      tip
-        .style("left", `${Math.min(Math.max(8, x + 14), box.width - tw - 8)}px`)
-        .style("top", `${Math.min(Math.max(8, y + 14), box.height - th - 8)}px`);
+    }
+    let lastAt: { x: number; y: number } | { target: Element } | null = null;
+    let placeFrame = 0;
+    // The chart's box, measured once and again only after a scroll or resize moves it, so placing
+    // the tooltip each frame doesn't force the page to be laid out early.
+    let chartBox: DOMRect | null = null;
+    const staleBox = () => (chartBox = null);
+    window.addEventListener("scroll", staleBox, { passive: true, capture: true });
+    window.addEventListener("resize", staleBox);
+    const boxRo = new ResizeObserver(staleBox); // the panel docking beside it resizes it
+    boxRo.observe(el);
+    function schedulePlace() {
+      if (placeFrame) return;
+      placeFrame = requestAnimationFrame(() => {
+        placeFrame = 0;
+        const at = lastAt;
+        if (!at || !tip.classed("on")) return;
+        const box = (chartBox ??= el.getBoundingClientRect());
+        let x: number, y: number;
+        if ("x" in at) {
+          x = at.x - box.left;
+          y = at.y - box.top;
+        } else {
+          const r = at.target.getBoundingClientRect();
+          x = r.left + r.width / 2 - box.left;
+          y = r.top + r.height / 2 - box.top;
+        }
+        if (tipStale) {
+          tipStale = false;
+          tipW = (tip.node() as HTMLElement).offsetWidth;
+          tipH = (tip.node() as HTMLElement).offsetHeight;
+        }
+        tip
+          .style("left", `${Math.min(Math.max(8, x + 14), box.width - tipW - 8)}px`)
+          .style("top", `${Math.min(Math.max(8, y + 14), box.height - tipH - 8)}px`);
+      });
+    }
+    function placeTip(ev: PointerEvent | FocusEvent | MouseEvent) {
+      lastAt = "clientX" in ev && ev.clientX ? { x: ev.clientX, y: ev.clientY } : { target: ev.target as Element };
+      schedulePlace();
     }
     /** A family: its breeds and the families they share DNA with. */
     function showCladeTip(ev: PointerEvent | MouseEvent, clade: string) {
@@ -423,7 +473,7 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
         cladePanel(clade, pinner.key === key);
         return;
       }
-      tip.html(cladeTipHtml(clade)).classed("on", true);
+      tipHtml(key, () => cladeTipHtml(clade));
       placeTip(ev);
     }
     /** A branch: the breeds descended from it and the families they belong to. */
@@ -431,6 +481,7 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
       const key = `node:${n.data.id}`;
       if (pinner.busy && pinner.key !== key) return;
       cladePanel(null);
+      tipHtml(key, () => {
       const codes = [...new Set((n.leaves() as TNode[]).filter((l) => isLeaf(l) && l.data.code !== ANCESTOR).map((l) => (l as TNode & { data: { code: string } }).data.code))];
       const wild: string[] = codes.filter((c) => c === "WOLF" || c === "GDJK");
       const breeds = codes.filter((c) => !wild.includes(c)).sort((x, y) => data.breeds[x].name.localeCompare(data.breeds[y].name));
@@ -439,7 +490,7 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
       const bs = (n.data as { bs?: number }).bs;
       const MAX = 14;
       const wildNote = wild.length ? ` and the ${wild.map((c) => data.breeds[c].name.toLowerCase()).join(" and ")}` : "";
-      tip.html(
+      return (
         `<div class="tip-name">A branch of the tree</div>
          <div class="tip-sub">${breeds.length} breed${breeds.length === 1 ? "" : "s"}${wildNote} descend from this fork</div>
          ${clades.slice(0, 6).map((c) => `<div class="tip-clade"><i style="background:${cladeColor(c)}"></i>${data.clades[c]}</div>`).join("")}
@@ -447,8 +498,9 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
          ${loners ? `<div class="tip-clade"><i style="background:${cladeColor(null)}"></i>${loners} loner${loners === 1 ? "" : "s"} (no clear family)</div>` : ""}
          ${bs != null ? `<dl><dt>Bootstrap support</dt><dd>${bs}%</dd></dl>` : ""}
          ${breeds.length ? `<div class="tip-note">${breeds.slice(0, MAX).map((c) => data.breeds[c].name).join(", ")}${breeds.length > MAX ? `, and ${breeds.length - MAX} more` : ""}</div>` : ""}
-         <div class="tip-note">Gold: this branch and the breeds on it. The line runs back to where it meets the grey wolf.</div>`,
-      ).classed("on", true);
+         <div class="tip-note">Gold: this branch and the breeds on it. The line runs back to where it meets the grey wolf.</div>`
+      );
+      });
       placeTip(ev);
     }
     function showTip(ev: PointerEvent | FocusEvent, d: TNode) {
@@ -456,21 +508,24 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
       if (pinner.busy && pinner.key !== d.data.code) return;
       cladePanel(null);
       if (d.data.code === ANCESTOR) {
-        tip.html(
-          `<div class="tip-name">${ANCESTOR_BREED.name}</div>
+        tipHtml(
+          "ancestor",
+          () => `<div class="tip-name">${ANCESTOR_BREED.name}</div>
            <div class="tip-note">Where DNA from the wolf population that dogs came from would join the tree, if anyone had it.</div>`,
-        ).classed("on", true);
+        );
+        lastAt = null; // placed here, not by a pending frame
         const box = el.getBoundingClientRect();
         const r = (ev.target as Element).getBoundingClientRect();
         tip.style("left", `${Math.min(r.left + r.width / 2 - box.left, box.width - 240)}px`).style("top", `${r.top + r.height / 2 - box.top}px`);
         return;
       }
+      tipHtml(`leaf:${d.data.id}`, () => {
       const b = data.breeds[d.data.code];
       const partners = partnersOf(d.data.code);
       const cross = partners.filter(([c]) => data.breeds[c]?.clade !== b.clade || !b.clade).length;
       const cladeName = b.clade ? data.clades[b.clade] : d.data.code === "WOLF" || d.data.code === "GDJK" ? "Wild relative" : "Loner (no clear family)";
       const photo = photoOf(d.data.code);
-      tip.html(
+      return (
         `${photo ? `<img class="tip-photo" src="${photo}" alt="" referrerpolicy="no-referrer" />` : ""}
          <div class="tip-name">${b.name}</div>
          <div class="tip-clade">${puppySwatchHtml(d.data.code, cladeColor(b.clade, d.data.code))}${cladeName}</div>
@@ -479,23 +534,10 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
            <dt>Mixed with other families</dt><dd>${cross} breed${cross === 1 ? "" : "s"}</dd>
          </dl>
          ${d.data.frags > 1 ? `<div class="tip-note">This breed is split into ${d.data.frags} wedges${d.data.main ? ". This is the biggest one." : "."}</div>` : ""}
-         ${factsHtml(d.data.code)}`,
-      ).classed("on", true);
-      const box = el.getBoundingClientRect();
-      let x: number, y: number;
-      if ("clientX" in ev && ev.clientX) {
-        x = ev.clientX - box.left;
-        y = ev.clientY - box.top;
-      } else {
-        const r = (ev.target as Element).getBoundingClientRect();
-        x = r.left + r.width / 2 - box.left;
-        y = r.top + r.height / 2 - box.top;
-      }
-      const tw = (tip.node() as HTMLElement).offsetWidth;
-      const th = (tip.node() as HTMLElement).offsetHeight;
-      tip
-        .style("left", `${Math.min(Math.max(8, x + 14), box.width - tw - 8)}px`)
-        .style("top", `${Math.min(Math.max(8, y + 14), box.height - th - 8)}px`);
+         ${factsHtml(d.data.code)}`
+      );
+      });
+      placeTip(ev);
     }
     hitSel
       .on("pointermove", (ev, d) => {
@@ -741,35 +783,54 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
 
       const T = d3.transition("style").duration(DUR * 0.7);
       const ancOn = !!v.ancestor;
-      linkSel
+      // Only elements whose target style changes get a new transition: a hover usually changes a
+      // few dozen of the ~2,000 branches, wedges and names, and an element already on its way to
+      // the same target keeps going. Each element remembers the last target it was sent to.
+      type Remember = Element & { __st?: string };
+      function changed<E extends Element, D>(sel: d3.Selection<E, D, SVGGElement, unknown>, key: (d: D) => string) {
+        return sel.filter(function (d) {
+          const k = key(d);
+          const n = this as Remember;
+          if (n.__st === k) return false;
+          n.__st = k;
+          return true;
+        });
+      }
+      const linkStroke = (d: TNode) => (onIds.has(d.data.id) ? colorOf(d) : INK_DIM);
+      const linkOpacity = (d: TNode) =>
+        isAncestor(d) ? (ancOn ? 1 : 0) : ghost ? (hasFocus && onIds.has(d.data.id) ? 0.9 : 0.18) : onIds.has(d.data.id) ? 0.9 : 0.5;
+      changed(linkSel, (d) => `${linkStroke(d)}|${linkOpacity(d)}|${isAncestor(d) ? 1 : 0}`)
         .attr("stroke-dasharray", (d) => (isAncestor(d) ? "5 4" : null))
         .transition(T)
-        .attr("stroke", (d) => (onIds.has(d.data.id) ? colorOf(d) : INK_DIM))
+        .attr("stroke", linkStroke)
         .attr("stroke-width", (d) => (isAncestor(d) ? 2.4 : 0.9))
-        .attr("stroke-opacity", (d) =>
-          isAncestor(d) ? (ancOn ? 1 : 0) : ghost ? (hasFocus && onIds.has(d.data.id) ? 0.9 : 0.18) : onIds.has(d.data.id) ? 0.9 : 0.5,
-        );
-      wedgeSel.transition(T)
-        .attr("fill", (d) => (onIds.has(d.data.id) ? colorOf(d) : INK_DIM))
-        .attr("fill-opacity", (d) =>
-          isAncestor(d)
-            ? ancOn ? 0.75 : 0
-            : !onIds.has(d.data.id)
-            ? 0.3
-            : ghost && !codes.has((d.data as { code: string }).code)
-              ? 0.28
-              : hasFocus
-                ? 0.85
-                : v.color === "ink"
-                  ? 0.2
-                  : 0.55,
-        );
-      labelSel
-        .classed("carrier", (d) => isLeaf(d) && carrierSet.has(d.data.code))
-        .classed("hi", (d) => hasFocus && onIds.has(d.data.id))
+        .attr("stroke-opacity", linkOpacity);
+      const wedgeFill = (d: TNode) => (onIds.has(d.data.id) ? colorOf(d) : INK_DIM);
+      const wedgeOpacity = (d: TNode) =>
+        isAncestor(d)
+          ? ancOn ? 0.75 : 0
+          : !onIds.has(d.data.id)
+          ? 0.3
+          : ghost && !codes.has((d.data as { code: string }).code)
+            ? 0.28
+            : hasFocus
+              ? 0.85
+              : v.color === "ink"
+                ? 0.2
+                : 0.55;
+      changed(wedgeSel, (d) => `${wedgeFill(d)}|${wedgeOpacity(d)}`).transition(T)
+        .attr("fill", wedgeFill)
+        .attr("fill-opacity", wedgeOpacity);
+      const labelFill = (d: TNode) => (isAncestor(d) ? GOLD : onIds.has(d.data.id) ? (hasFocus ? tone("#fffaf0", LIGHT.hi) : tone("#b9b3a3", LIGHT.ink2)) : tone("#4a524c", LIGHT.dim));
+      const labelOpacity = (d: TNode) => (isAncestor(d) ? (ancOn ? 1 : 0) : 1);
+      const labelCarrier = (d: TNode) => isLeaf(d) && carrierSet.has(d.data.code);
+      const labelHi = (d: TNode) => hasFocus && onIds.has(d.data.id);
+      changed(labelSel, (d) => `${labelFill(d)}|${labelOpacity(d)}|${labelCarrier(d)}|${labelHi(d)}`)
+        .classed("carrier", labelCarrier)
+        .classed("hi", labelHi)
         .transition(T)
-        .attr("fill", (d) => (isAncestor(d) ? GOLD : onIds.has(d.data.id) ? (hasFocus ? tone("#fffaf0", LIGHT.hi) : tone("#b9b3a3", LIGHT.ink2)) : tone("#4a524c", LIGHT.dim)))
-        .attr("fill-opacity", (d) => (isAncestor(d) ? (ancOn ? 1 : 0) : 1));
+        .attr("fill", labelFill)
+        .attr("fill-opacity", labelOpacity);
       drawCarrierBoxes(carrierSet);
       hitSel.attr("pointer-events", (d) => (isAncestor(d) && !ancOn ? "none" : null));
       supportSel.transition(T).attr("opacity", v.support ? 1 : 0);
@@ -1153,6 +1214,7 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
 
     // A new step clears any hover (and pin), and hovers wait for the pointer to really move.
     const onStep = () => {
+      staleBox();
       pinner.unpin();
       reported = null;
       tip.classed("on", false);
@@ -1185,6 +1247,8 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
     api.current = {
       // The page's view for the step; a hover in progress stays on top of it.
       update: (v, sel, instant, textFocus = false) => {
+        cancelAnimationFrame(hoverFrame); // this applies the hover in progress too
+        hoverFrame = 0;
         stepView = v;
         stepSel = sel;
         // A name hovered in the text outranks the chart's own hover or pin while it lasts;
@@ -1208,6 +1272,11 @@ export default function Cladogram({ view, selected, onSelect, onHover, tipDock, 
 
     return () => {
       window.clearTimeout(boxTimer);
+      cancelAnimationFrame(hoverFrame);
+      cancelAnimationFrame(placeFrame);
+      window.removeEventListener("scroll", staleBox, { capture: true });
+      window.removeEventListener("resize", staleBox);
+      boxRo.disconnect();
       dock?.removeEventListener(STEP_CHANGE, onStep);
       offPanel();
       pinner.dispose();

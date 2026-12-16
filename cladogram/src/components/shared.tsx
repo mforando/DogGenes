@@ -3,7 +3,7 @@
 import { PAGES } from "@/lib/pages";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { data } from "@/lib/tree";
 import { cladeVar } from "@/lib/palette";
 import { PHOTOS } from "@/lib/photos";
@@ -66,9 +66,13 @@ export function useActiveStep() {
       window.removeEventListener("scroll", check);
     };
   }, [stacked]);
-  const stepRef = (i: number) => (el: HTMLElement | null) => {
-    refs.current[i] = el;
-  };
+  // Stable, so memoized step cards don't re-render for it.
+  const stepRef = useCallback(
+    (i: number) => (el: HTMLElement | null) => {
+      refs.current[i] = el;
+    },
+    [],
+  );
   return { active, entered, stepRef };
 }
 
@@ -116,7 +120,8 @@ export function Specimens({
 
 // The tabs, in reading order, live in lib/pages.ts (the end of each tab links to the next).
 
-export function SiteNav() {
+/** Memoized: it has no props, so a page re-rendering on a hover leaves the nav alone. */
+export const SiteNav = memo(function SiteNav() {
   // With trailingSlash the pathname may end in "/"; compare without it.
   const path = usePathname().replace(/(.)\/$/, "$1");
   // The reading level sits at the end of the nav; once the nav scrolls away a copy stays
@@ -158,7 +163,7 @@ export function SiteNav() {
     )}
     </>
   );
-}
+});
 
 /**
  * A small animated prompt in a page's intro, shown only on phones held upright (CSS): the

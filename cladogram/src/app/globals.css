@@ -106,6 +106,7 @@ body::before {
 .hero-tree h1, .hero-history h1 { font-size: clamp(2.15rem, 1.2rem + 3.8vw, 4.7rem); margin-bottom: 1.5rem; max-width: 45rem; text-wrap: balance; } /* a touch wider than the intro: "From Ice Age wolves" needs it to stay on two lines */
 .hero-tree .dek, .hero-history .dek { font-size: clamp(1.1rem, 1rem + 0.45vw, 1.4rem); max-width: 40rem; }
 .cite { font-size: 0.88rem; color: var(--ink-3); max-width: 44rem; border-left: 1px solid var(--rule); padding-left: 1rem; }
+.hero-tree .cite { border-left-color: #dc3545; } /* the Family Tree intro's journal citation */
 .scroll-cue {
   margin-top: 3rem;
   font-family: var(--font-label);
@@ -623,7 +624,7 @@ body::before {
 .timeline-on .stage-timeline { opacity: 1; pointer-events: auto; transform: none; }
 .timeline-on .stage-circle { opacity: 0; transform: scale(.85); pointer-events: none; }
 .timeline { width: 100%; }
-.timeline svg { width: 100%; height: auto; max-height: calc(100svh - 80px); display: block; overflow: visible; }
+.timeline > svg { width: 100%; height: auto; max-height: calc(100svh - 80px); display: block; overflow: visible; }
 .tl-tick { font-family: var(--font-label); font-size: 13.5px; fill: var(--ink-3); font-variant-numeric: tabular-nums; }
 .tl-axis-label { font-family: var(--font-label); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; fill: var(--ink-3); }
 .tl-era { font-family: var(--font-display); font-style: italic; font-size: 15px; fill: #8fb3c9; opacity: 0.8; }
@@ -638,7 +639,7 @@ body::before {
 .card blockquote cite { display: block; margin-top: 0.4rem; font-family: var(--font-label); font-style: normal; font-size: 0.78rem; color: var(--ink-3); }
 @media (max-width: 900px) {
   .timeline { overflow-x: auto; overscroll-behavior-x: contain; }
-  .timeline svg { min-width: 760px; max-height: none; padding: 0 20px; } /* the strip scrolls: room so the end labels aren't cut off */
+  .timeline > svg { min-width: 760px; max-height: none; padding: 0 20px; } /* the strip scrolls: room so the end labels aren't cut off */
 }
 
 /* ---------- breed pairs page ---------- */
@@ -1657,7 +1658,8 @@ body::before {
 
 /* ---------- family tree scroller: chart centred, tooltips in a fixed panel on the right ---------- */
 /* A narrower text column on this page leaves the most room for the (width-limited) circle. */
-@media (min-width: 901px) { .scrolly:has(.figure-stage.docked) { grid-template-columns: minmax(300px, 0.56fr) 1.44fr; gap: 0 clamp(16px, 2vw, 32px); } }
+/* .has-dock: set by the pages whose figure docks a panel (a :has() here restyled the whole story on every change inside it). */
+@media (min-width: 901px) { .scrolly.has-dock { grid-template-columns: minmax(300px, 0.56fr) 1.44fr; gap: 0 clamp(16px, 2vw, 32px); } }
 .figure-stage.docked { gap: clamp(10px, 1vw, 18px); }
 .stage-chart { position: relative; flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; }
 .tip-dock {
@@ -1824,7 +1826,7 @@ body::before {
   .stage-timeline { align-items: stretch; }
   .stage-timeline .timeline { height: 100%; max-height: none; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; scrollbar-width: none; }
   .stage-timeline .timeline::-webkit-scrollbar { display: none; }
-  .stage-timeline .timeline svg { height: 100%; width: auto; min-width: 0; max-width: none; max-height: none; aspect-ratio: 5 / 4; }
+  .stage-timeline .timeline > svg { height: 100%; width: auto; min-width: 0; max-width: none; max-height: none; aspect-ratio: 5 / 4; }
   /* Bigger text relative to the drawing, since the whole drawing is scaled down. */
   .tl-tick, .tl-sub { font-size: 19px; }
   .tl-axis-label { font-size: 15px; }
@@ -2343,9 +2345,11 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2
 .hint-dim { position: fixed; inset: 0; z-index: 40; background: rgba(5, 8, 7, 0.82); opacity: 0; pointer-events: none; transition: opacity .2s ease; }
 .hint-dim.on { opacity: 1; }
 :root[data-theme="light"] .hint-dim { background: color-mix(in srgb, var(--bg) 85%, transparent); } /* light mode: wash the page out to its own background */
-body.hint-spot .hint[aria-expanded="true"] { position: relative; z-index: 45; }
+body.hint-spot .hint[aria-expanded="true"], body.hint-spot .hint[data-held] { position: relative; z-index: 45; }
 /* Phones: the steps' own layer would hold the word under the dimming, so it lifts while a word is open (the pinned chart still sits above the steps). */
 body.hint-spot .steps { z-index: auto; }
+/* A breed photo in the step text that is being hovered (it lights the breed on the chart) stays above the layer too. */
+body.hint-spot .specimens li.is-linked:is(:hover, :focus-visible) { position: relative; z-index: 45; }
 body.hint-spot-chart .figure { z-index: 45; }
 @media (prefers-reduced-motion: reduce) { .hint-dim { transition: none; } }
 
@@ -2614,7 +2618,7 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 @media (max-height: 520px) and (orientation: landscape) {
   .stage-timeline { align-items: center; }
   .stage-timeline .timeline { overflow: visible; display: flex; align-items: center; justify-content: center; padding-left: 28px; }
-  .stage-timeline .timeline svg { width: 100%; height: auto; max-height: 100%; overflow: visible; } /* "Farming begins" hangs just past the left edge */
+  .stage-timeline .timeline > svg { width: 100%; height: auto; max-height: 100%; overflow: visible; } /* "Farming begins" hangs just past the left edge */
 }
 /* A word that is highlighted or open (a first tap on a touch screen has no hover) looks hovered. */
 .hint[aria-expanded="true"] { color: var(--gold); border-bottom-color: var(--gold); }

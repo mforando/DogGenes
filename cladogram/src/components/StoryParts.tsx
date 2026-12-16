@@ -15,7 +15,7 @@ export function StoryHero() {
       <DnaHelix />
       <div className="hero-inner">
         <h1>
-          How to read <em>the dog&rsquo;s</em> family tree
+          How to read <em>the modern dog&rsquo;s</em> genetic tree
         </h1>
         <p className="dek">
           <Lv

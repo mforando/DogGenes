@@ -1,6 +1,6 @@
 "use client";
 
-import { Children, isValidElement, useCallback, useEffect, useMemo, useState, useRef, type ReactNode } from "react";
+import { Children, isValidElement, memo, useCallback, useEffect, useMemo, useState, useRef, type ReactNode } from "react";
 import { hasBreedPage } from "@/lib/breedLinks";
 import Cladogram from "./Cladogram";
 import { STEPS, STEP_ALIASES } from "@/lib/steps";
@@ -330,7 +330,18 @@ function StoryBody() {
   }, [step, treeView]);
 
   return (
-    <HintProvider onBreed={setTextBreed} onClade={setTextClade} onPin={pinText} allowHover={gate.ok} docked={phone ? [] : ["breed", "clade"]}>
+    <HintProvider
+      onBreed={setTextBreed}
+      onClade={setTextClade}
+      onPin={pinText}
+      allowHover={gate.ok}
+      docked={phone ? [] : ["breed", "clade"]}
+      spotlight
+      // Besides a hovered word, the layer stays on while a name is pinned or the chart has a breed or
+      // family hovered or pinned, so whatever is lit stands out. It never takes the pointer.
+      hold={!!textPin || chartPinned || !!chartClade || !!photoHover || !!treeHover}
+      heldId={textPin?.id ?? null}
+    >
       {/* Desktop: a breed or family named in the text pops out in the panel on the right; phones keep the small pop-up. */}
       <SiteNav />
       <StoryHero />
@@ -351,7 +362,7 @@ function StoryBody() {
       />
 
       <GlossaryButton terms={GLOSSARY} watch={GLOSSARY_WATCH} />
-      <main className="scrolly">
+      <main className="scrolly has-dock">
         <div className="figure">
           {/* Screen readers hear one short line per step; the charts themselves aren't live regions. */}
           <p className="sr-only" aria-live="polite" aria-atomic="true">
@@ -425,36 +436,28 @@ function StoryBody() {
         </div>
 
         <div className="steps">
-          {STEPS.map((s, i) => (
-            <section
-              key={s.id}
-              id={s.id}
-              ref={stepRef(i)}
-              data-index={i}
-              className={`step${i === active ? " is-active" : ""}`}
-              aria-labelledby={`h-${s.id}`}
-            >
-              <div className="card">
-                <p className="kicker">
-                  <PawPrint className="step-paw" />
-                  {s.kicker}
-                  <PawPrint className="step-paw step-paw-end" />
-                </p>
-                <h2 id={`h-${s.id}`}>{s.title}</h2>
-                {s.replica ? <ReplicaKey r={replica} details={!dockWide} /> : level === "adult" ? s.body : LEVEL_BODIES[s.id]?.[level] ?? s.body}
-                {s.photos && <Specimens codes={s.photos} onHover={i === active ? setPhotoHover : undefined} />}
-                {s.continentGlobe && (
-                  <ContinentGlobe
-                    continent={i === active ? continent : null}
-                    onPick={i === active ? setContinent : undefined}
-                    spotlight={i === active ? photoHover ?? textBreed ?? treeHover : null}
-                    onHoverBreed={i === active ? setGlobeHover : undefined}
-                    quietTip={!phone}
-                  />
-                )}
-              </div>
-            </section>
-          ))}
+          {STEPS.map((s, i) => {
+            const on = i === active;
+            // Only the open step gets the hover-driven props, so a hover re-renders that card alone.
+            return (
+              <StepCard
+                key={s.id}
+                s={s}
+                i={i}
+                active={on}
+                stepRef={stepRef}
+                level={level}
+                replica={s.replica ? replica : undefined}
+                dockWide={dockWide}
+                phone={phone}
+                onPhoto={on ? setPhotoHover : undefined}
+                continent={on ? continent : null}
+                onPick={on ? setContinent : undefined}
+                globeSpot={on ? photoHover ?? textBreed ?? treeHover : null}
+                onGlobe={on ? setGlobeHover : undefined}
+              />
+            );
+          })}
         </div>
       </main>
 
@@ -464,3 +467,69 @@ function StoryBody() {
     </HintProvider>
   );
 }
+
+type Step = (typeof STEPS)[number];
+/**
+ * One step of the story. Memoized: the page re-renders on every hover, but a card only re-renders
+ * when its own props change (the open step's hover props, the reading level, the layout).
+ */
+const StepCard = memo(function StepCard({
+  s,
+  i,
+  active,
+  stepRef,
+  level,
+  replica,
+  dockWide,
+  phone,
+  onPhoto,
+  continent,
+  onPick,
+  globeSpot,
+  onGlobe,
+}: {
+  s: Step;
+  i: number;
+  active: boolean;
+  stepRef: (i: number) => (el: HTMLElement | null) => void;
+  level: ReturnType<typeof useReadingLevel>["level"];
+  replica: ReturnType<typeof useReplica> | undefined;
+  dockWide: boolean;
+  phone: boolean;
+  onPhoto: ((code: string | null) => void) | undefined;
+  continent: Continent | null;
+  onPick: ((c: Continent | null) => void) | undefined;
+  globeSpot: string | null;
+  onGlobe: ((code: string | null) => void) | undefined;
+}) {
+  const ref = useMemo(() => stepRef(i), [stepRef, i]);
+  return (
+            <section
+              id={s.id}
+              ref={ref}
+              data-index={i}
+              className={`step${active ? " is-active" : ""}`}
+              aria-labelledby={`h-${s.id}`}
+            >
+              <div className="card">
+                <p className="kicker">
+                  <PawPrint className="step-paw" />
+                  {s.kicker}
+                  <PawPrint className="step-paw step-paw-end" />
+                </p>
+                <h2 id={`h-${s.id}`}>{s.title}</h2>
+                {s.replica ? <ReplicaKey r={replica!} details={!dockWide} /> : level === "adult" ? s.body : LEVEL_BODIES[s.id]?.[level] ?? s.body}
+                {s.photos && <Specimens codes={s.photos} onHover={onPhoto} />}
+                {s.continentGlobe && (
+                  <ContinentGlobe
+                    continent={continent}
+                    onPick={onPick}
+                    spotlight={globeSpot}
+                    onHoverBreed={onGlobe}
+                    quietTip={!phone}
+                  />
+                )}
+              </div>
+            </section>
+  );
+});

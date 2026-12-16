@@ -43,6 +43,8 @@ const HintCtx = createContext<{
   openId: string | null;
   /** True while that word is only highlighted (first tap), its pop-up not yet shown. */
   peeking: boolean;
+  /** A word the page holds lit (e.g. pinned by a click), lifted above the dark layer. */
+  heldId: string | null;
 } | null>(null);
 
 export function HintProvider({
@@ -53,6 +55,8 @@ export function HintProvider({
   allowHover,
   docked = [],
   spotlight = false,
+  hold = false,
+  heldId = null,
 }: {
   children: ReactNode;
   onBreed?: (code: string | null) => void;
@@ -68,6 +72,13 @@ export function HintProvider({
    * the chart it lights up stand out.
    */
   spotlight?: boolean;
+  /**
+   * Keep the dark layer on with no word open: the page has something else lit (a pinned name, a
+   * breed or family hovered or pinned on the chart). The chart stays above the layer.
+   */
+  hold?: boolean;
+  /** The word that stays lifted above the layer while held (a name pinned by a click). */
+  heldId?: string | null;
 }) {
   const [pop, setPop] = useState<Pop | null>(null);
   // The last word opened, so re-hovering the same word isn't counted twice.
@@ -104,6 +115,29 @@ export function HintProvider({
     };
   }, [pop, onBreed, onClade]);
   const dockedKinds = docked.join(","); // a stable dependency (callers pass a fresh array)
+  // The page's callbacks change identity on every render; the words reach them through a ref, so
+  // the context value (and with it every word on the page) changes only when a word opens or closes.
+  const handlers = useRef({ onBreed, onClade, onPin, allowHover });
+  handlers.current = { onBreed, onClade, onPin, allowHover };
+  const has = { breed: !!onBreed, clade: !!onClade, pin: !!onPin, gate: !!allowHover };
+  const openId = pop?.id ?? null;
+  const peeking = !!pop?.peek;
+  const held = spotlight ? heldId : null;
+  const value = useMemo(
+    () => ({
+      open,
+      close,
+      onBreed: has.breed ? (c: string | null) => handlers.current.onBreed?.(c) : undefined,
+      onClade: has.clade ? (c: string | null) => handlers.current.onClade?.(c) : undefined,
+      onPin: has.pin ? (k: Pop["kind"], id: string) => handlers.current.onPin?.(k, id) : undefined,
+      allowHover: has.gate ? () => handlers.current.allowHover?.() ?? true : undefined,
+      openId,
+      peeking,
+      heldId: held,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [open, close, has.breed, has.clade, has.pin, has.gate, openId, peeking, held],
+  );
   // Spotlight: a class on <body> lifts the word (and, for a breed, the chart) above the dark layer.
   // The layer itself is added after the page hydrates (the server's HTML has none).
   const [mounted, setMounted] = useState(false);
@@ -111,14 +145,14 @@ export function HintProvider({
   useEffect(() => {
     if (!spotlight) return;
     const b = document.body.classList;
-    b.toggle("hint-spot", !!pop);
-    b.toggle("hint-spot-chart", !!pop && (pop.kind === "breed" || dockedKinds.split(",").includes(pop.kind))); // a docked card sits in the figure
+    b.toggle("hint-spot", !!pop || hold);
+    b.toggle("hint-spot-chart", hold || (!!pop && (pop.kind === "breed" || dockedKinds.split(",").includes(pop.kind)))); // a docked card sits in the figure
     return () => b.remove("hint-spot", "hint-spot-chart");
-  }, [spotlight, pop, dockedKinds]);
+  }, [spotlight, pop, dockedKinds, hold]);
   return (
-    <HintCtx.Provider value={{ open, close, onBreed, onClade, onPin, allowHover, openId: pop?.id ?? null, peeking: !!pop?.peek }}>
+    <HintCtx.Provider value={value}>
       {children}
-      {spotlight && mounted && createPortal(<div className={`hint-dim${pop ? " on" : ""}`} aria-hidden />, document.body)}
+      {spotlight && mounted && createPortal(<div className={`hint-dim${pop || hold ? " on" : ""}`} aria-hidden />, document.body)}
       {pop && !pop.peek && !docked.includes(pop.kind) && typeof document !== "undefined" && createPortal(<HintPop pop={pop} />, document.body)}
     </HintCtx.Provider>
   );
@@ -183,6 +217,7 @@ function Trigger({ kind, id, className, label, children, focusable = true }: Tri
       role="button"
       aria-label={label}
       aria-expanded={ctx.openId === id}
+      data-held={ctx.heldId === id || undefined}
       onKeyDown={(e) => {
         // Enter / Space open it like a button; Escape puts it away (WCAG 1.4.13).
         if (e.key === "Enter" || e.key === " ") {

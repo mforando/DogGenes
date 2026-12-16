@@ -92,10 +92,14 @@ export function useReplica() {
     setGroupHover(null);
   }, []);
 
-  return {
-    pick, setPick, names, setNames, showTree, setShowTree, hover, setHover, treeFor, setTreeFor,
-    groupHover, setGroupHover, groupLock, setGroupLock, group, view, onBreedClick, onBackgroundClick, onCladeClick, lockedClade, onPick, clearHover,
-  };
+  // One object per state change (not per render), so the cards that show it can skip re-rendering.
+  return useMemo(
+    () => ({
+      pick, setPick, names, setNames, showTree, setShowTree, hover, setHover, treeFor, setTreeFor,
+      groupHover, setGroupHover, groupLock, setGroupLock, group, view, onBreedClick, onBackgroundClick, onCladeClick, lockedClade, onPick, clearHover,
+    }),
+    [pick, names, showTree, hover, treeFor, groupHover, groupLock, group, view, onBreedClick, onBackgroundClick, onCladeClick, lockedClade, onPick, clearHover],
+  );
 }
 export type Replica = ReturnType<typeof useReplica>;
 

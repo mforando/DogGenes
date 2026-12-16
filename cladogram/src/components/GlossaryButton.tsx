@@ -17,8 +17,9 @@ export default function GlossaryButton({ terms, watch }: { terms: TermId[]; watc
   const closeBtn = useRef<HTMLButtonElement>(null);
   const dialog = useRef<HTMLDivElement>(null);
 
-  // Show it from the moment the glossary's top enters the screen until the scroller's
-  // bottom leaves it, computed straight from scroll position on every frame that scrolls.
+  // Show it from the moment the glossary's top comes 80px above the bottom of the screen until the
+  // scroller's bottom goes 80px below the top. Checked at most once per frame while scrolling
+  // (a jump to a deep-linked step can skip straight past both edges, so edge observers miss it).
   useEffect(() => {
     const first = document.querySelector(watch[0]);
     const last = document.querySelector(watch[watch.length - 1]);
@@ -37,9 +38,9 @@ export default function GlossaryButton({ terms, watch }: { terms: TermId[]; watc
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {
+      cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);
-      if (raf) cancelAnimationFrame(raf);
     };
   }, [watch]);
 

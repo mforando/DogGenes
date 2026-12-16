@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import FaceMorph from "./FaceMorph";
 import { HintProvider } from "./Hints";
 import Timeline from "./Timeline";
@@ -93,24 +93,7 @@ export default function HistoryStory() {
 
         <div className="steps">
           {HISTORY_STEPS.map((s, i) => (
-            <section
-              key={s.id}
-              id={s.id}
-              ref={stepRef(i)}
-              data-index={i}
-              className={`step${i === active ? " is-active" : ""}`}
-              aria-labelledby={`h-${s.id}`}
-            >
-              <div className="card">
-                <p className="kicker">
-                  <PawPrint className="step-paw" />
-                  {s.kicker}
-                  <PawPrint className="step-paw step-paw-end" />
-                </p>
-                <h2 id={`h-${s.id}`}>{s.title}</h2>
-                {level === "adult" ? s.body : HISTORY_LEVEL_BODIES[s.id]?.[level] ?? s.body}
-              </div>
-            </section>
+            <HistoryStep key={s.id} s={s} i={i} active={i === active} stepRef={stepRef} level={level} />
           ))}
         </div>
       </main>
@@ -127,3 +110,33 @@ export default function HistoryStory() {
     </HintProvider>
   );
 }
+
+/** One step. Memoized: a hover re-renders the page, but not the steps' text. */
+const HistoryStep = memo(function HistoryStep({
+  s,
+  i,
+  active,
+  stepRef,
+  level,
+}: {
+  s: (typeof HISTORY_STEPS)[number];
+  i: number;
+  active: boolean;
+  stepRef: (i: number) => (el: HTMLElement | null) => void;
+  level: ReturnType<typeof useReadingLevel>["level"];
+}) {
+  const ref = useMemo(() => stepRef(i), [stepRef, i]);
+  return (
+    <section id={s.id} ref={ref} data-index={i} className={`step${active ? " is-active" : ""}`} aria-labelledby={`h-${s.id}`}>
+      <div className="card">
+        <p className="kicker">
+          <PawPrint className="step-paw" />
+          {s.kicker}
+          <PawPrint className="step-paw step-paw-end" />
+        </p>
+        <h2 id={`h-${s.id}`}>{s.title}</h2>
+        {level === "adult" ? s.body : HISTORY_LEVEL_BODIES[s.id]?.[level] ?? s.body}
+      </div>
+    </section>
+  );
+});
