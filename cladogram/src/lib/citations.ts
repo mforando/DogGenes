@@ -127,10 +127,11 @@ const C = {
     url: "https://en.wikipedia.org/wiki/Popular_sire_effect",
     license: "CC BY-SA 4.0",
   },
+  wikiDoodle: { text: "Wikipedia: Goldendoodle (a Golden Retriever × Poodle cross, the example of a planned two-breed mix)", url: "https://en.wikipedia.org/wiki/Goldendoodle", license: "CC BY-SA 4.0" },
   breedingGlyphs: {
-    text: "Dog silhouettes (LilPuppies font), traced from Wikimedia Commons photos: Parson Russell Terrier by Alephalpha (CC BY-SA 3.0); Azawakh by Cristian.vantu (CC BY-SA 4.0); Bull Terrier by Pixabay user TC-TORRES (CC0); German Wirehaired Pointer by JainaKo (CC BY-SA 3.0); Berger Picard by Cufleadh (CC BY-SA 3.0); Rat Terrier by Jadenschaul (CC BY-SA 4.0)",
+    text: "Golden Retriever and Poodle silhouettes (LilPuppies font), traced from Dog CEO API photos (Stanford Dogs Dataset, ImageNet)",
     url: "https://github.com/mforando/DogGenes/blob/main/SOURCES.md#6d-breeding-tab-how-a-breed-is-made",
-    license: "CC BY-SA 3.0 / CC BY-SA 4.0 / CC0",
+    license: "non-commercial research & education; not Creative Commons",
   },
   breedingSim: {
     text: "The breeding simulation (DNA blocks, disease gene, pedigrees and COI) is this site's own simplified model, not real dog DNA",
@@ -158,7 +159,7 @@ const BY_PAGE: Record<string, CiteKey[]> = {
   "/sources/breeds": ["wikiFacts"],
   "/about": [],
   "/donate": [],
-  "/breeding": ["wikiCOI", "wikiInbreeding", "breedingGlyphs", "breedingSim"],
+  "/breeding": ["wikiCOI", "wikiInbreeding", "wikiDoodle", "breedingGlyphs", "breedingSim"],
   "/popularity": ["akc", "tidytuesday", "wikiFacts", "wikiTopBreeds", "parker", "dogceo", "commons"],
 };
 

@@ -237,6 +237,25 @@ export const SCENES: Scene[] = [
 ];
 
 /**
+ * A job's animated scene on its own page (/purpose/<slug>/), the same picture as its step in the
+ * Purpose tab's scroller: the GIF, or its first frame while motion is paused or reduced.
+ */
+export function JobSceneImage({ slug }: { slug: string }) {
+  const still = useMotionPaused();
+  const s = SCENES.find((x) => x.slug === slug);
+  if (!s) return null;
+  return (
+    <img
+      className="job-scene-img job-page-img"
+      src={`${BASE}/purpose/${s.file}.${still ? "jpg" : "gif"}`}
+      width={640}
+      height={360}
+      alt={s.alt}
+    />
+  );
+}
+
+/**
  * One job as a step of the Purpose tab's scroller: its name, its animated scene (public/purpose/*.gif,
  * faded into the page like the Evolution tab's campfire), a caption naming the breed, what the job
  * is and asks of a dog, its breeds and a link to its page. Only the step being read animates; the

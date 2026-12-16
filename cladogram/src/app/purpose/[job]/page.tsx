@@ -2,12 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteNav } from "@/components/shared";
-import PuppySwatch from "@/components/PuppySwatch";
-import { breedPath, hasBreedPage } from "@/lib/breedLinks";
+import { JobSceneImage } from "@/components/JobScenes";
+import JobBreedList from "@/components/JobBreedList";
 import { JOB_PAGES, jobBlurb, jobBreeds, jobPage, jobPath } from "@/lib/jobPages";
-import { cladeVar } from "@/lib/palette";
 import { pageMeta } from "@/lib/seo";
-import { data } from "@/lib/tree";
 
 type Params = { job: string };
 
@@ -35,15 +33,18 @@ export default async function Page({ params }: { params: Promise<Params> }) {
     <>
       <SiteNav />
       <main className="purpose breed-page job-page">
-        <nav className="bp-crumbs" aria-label="Breadcrumb">
-          <Link href="/">Home</Link> <span aria-hidden>›</span> <Link href="/purpose/">Purpose</Link> <span aria-hidden>›</span>{" "}
-          <span aria-current="page">{job.name}</span>
-        </nav>
-        <header className="pairs-head">
-          <p className="eyebrow">Bred for a job</p>
-          <h1>{job.name}</h1>
-          <p className="pairs-lede">{jobBlurb(job.purpose)}</p>
-        </header>
+        <div className="job-page-top">
+          <header className="pairs-head">
+            <nav className="bp-crumbs" aria-label="Breadcrumb">
+              <Link href="/">Home</Link> <span aria-hidden>›</span> <Link href="/purpose/">Purpose</Link> <span aria-hidden>›</span>{" "}
+              <span aria-current="page">{job.name}</span>
+            </nav>
+            <p className="eyebrow">Bred for a job</p>
+            <h1>{job.name}</h1>
+            <p className="pairs-lede">{jobBlurb(job.purpose)}</p>
+          </header>
+          <JobSceneImage slug={job.slug} />
+        </div>
 
         <section className="pairs-section job-page-placeholder" aria-labelledby="soon-h">
           <h2 id="soon-h">More coming soon</h2>
@@ -57,28 +58,7 @@ export default async function Page({ params }: { params: Promise<Params> }) {
           <h2 id="breeds-h">
             The breeds <span className="job-breeds-n">{codes.length}</span>
           </h2>
-          <ul className="bp-dir job-page-breeds">
-            {codes.map((c) => {
-              const name = data.breeds[c]?.name ?? c;
-              const body = (
-                <>
-                  <PuppySwatch code={c} color={cladeVar(data.breeds[c]?.clade ?? null, c)} />
-                  {name}
-                </>
-              );
-              return (
-                <li key={c}>
-                  {hasBreedPage(c) ? (
-                    <Link href={breedPath(c)} className="bp-link">
-                      {body}
-                    </Link>
-                  ) : (
-                    <span className="bp-link">{body}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <JobBreedList codes={codes} />
           <p>
             <Link href="/purpose/" className="job-more">
               <span aria-hidden="true">←</span> Back to all the jobs

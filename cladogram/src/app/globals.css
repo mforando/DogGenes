@@ -2577,10 +2577,12 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
    top of the scroller: the figure's top padding). */
 @media (min-width: 901px) {
   .job-scrolly .steps { padding-top: 60px; }
+  .job-scrolly { padding-top: 1.5rem; } /* the page starts with the scroller: a little room under the site nav */
   .job-scrolly .step:first-child { align-items: flex-start; }
 }
-.purpose-intro { padding-bottom: 0; }
-.purpose-intro .pairs-head { margin-bottom: 0; }
+/* The first step holds the page's heading and intro (the scroller starts at the top of the page). */
+.job-intro .card h1 { font-family: var(--font-display); font-weight: 500; font-size: clamp(1.9rem, 1.3rem + 1.6vw, 2.7rem); line-height: 1.05; letter-spacing: -0.01em; margin: 0 0 1rem; }
+.job-intro .card .job-intro-tip { font-family: var(--font-label); font-size: 0.82rem; color: var(--ink-3); }
 .job-scrolly .card h2.job-scene-title { margin: 0 0 0.8rem; color: #dc9bff; }
 /* Each job's description: what the dogs do for people, then the traits the breeds were selected for. */
 .job-spec { margin-top: 0.9rem; padding-top: 0.8rem; border-top: 1px solid var(--rule); }
@@ -2601,6 +2603,35 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 .job-more { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.55rem 1.1rem; border: 1px solid var(--gold); border-radius: 999px; color: var(--ink); text-decoration: none; font-family: var(--font-label); font-size: 0.85rem; transition: background-color .15s ease, color .15s ease; }
 .job-more:hover { background: var(--gold); color: var(--bg); }
 .job-more:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+/* A job page's top row: the heading and intro on the left, the scroller's scene on the right
+   (stacked under the intro on narrow screens). */
+.job-page-top { display: grid; grid-template-columns: minmax(0, 1fr) 22rem; gap: 1rem 2.5rem; align-items: end; margin-bottom: 2.5rem; }
+.job-page-top .pairs-head { min-width: 0; margin-bottom: 0; }
+/* Black behind the whole row, edge to edge (a shadow spread past the sides, clipped to the row's
+   height), while the content keeps the page's column. Light mode keeps the black and switches the
+   row's text to the dark theme's inks. */
+.job-page-top { background: #000; box-shadow: 0 0 0 100vmax #000; clip-path: inset(0 -100vmax); }
+/* A little room above and below the text. */
+.job-page-top .pairs-head { padding: 1.25rem 0 0.25rem; align-self: center; }
+.job-page-top h1 { color: var(--ink); }
+/* The photo: the whole scene at its own shape, centred beside the text, fading into the black at
+   its left and right sides only (both themes). */
+.job-page-top .job-page-img { align-self: center; }
+.job-page-top .job-page-img.job-scene-img,
+:root[data-theme="light"] .job-page-top .job-page-img.job-scene-img {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-composite: source-over; mask-composite: add;
+}
+:root[data-theme="light"] .job-page-top { --ink: #ece5d3; --ink-2: #b9b3a3; --ink-3: #8a8a7f; --gold: #e8b74a; color: var(--ink-2); }
+.job-page-img { margin: 0; width: 100%; }
+@media (max-width: 800px) {
+  .job-page-top { grid-template-columns: minmax(0, 1fr); }
+  .job-page-top { row-gap: 0; }
+  .job-page-top .pairs-head { padding: 1.25rem 0 0; }
+}
 .job-page-breeds { list-style: none; padding: 0; margin: 0 0 2rem; }
 .job-page-breeds li { margin-bottom: 0.4rem; break-inside: avoid; }
 /* Purpose tab: jobs and breeds as a network (JobNetwork.tsx). */
@@ -2796,27 +2827,30 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 .br-scrolly .figure { padding: 60px 0 12px; }
 .br-stage { flex-direction: column; min-height: 0; height: 100%; }
 .br-svg { display: block; flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; }
-.br-dog text { font-family: "LilPuppies"; font-size: 36px; text-anchor: middle; dominant-baseline: central; }
-.br-halo, .br-ring { display: none; fill: none; stroke-linejoin: round; }
-/* Sick dogs: a white outline, with a dark halo outside it so it also shows on the light page. */
-.br-dog.sick .br-halo { display: inline; stroke: rgba(0, 0, 0, 0.7); stroke-width: 7; }
-.br-dog.sick .br-ring { display: inline; stroke: #fff; stroke-width: 3.4; }
-/* Carriers (one copy, healthy): the same outline, dotted. */
-.br-dog.carrier .br-halo { display: inline; stroke: rgba(0, 0, 0, 0.6); stroke-width: 6; }
-.br-dog.carrier .br-ring { display: inline; stroke: #fff; stroke-width: 2.6; stroke-dasharray: 1.5 3; stroke-linecap: round; }
+.br-dog text { font-family: "LilPuppies"; font-size: 46px; text-anchor: middle; dominant-baseline: central; }
+.br-halo, .br-ring { display: none; fill: none; }
+/* Sick dogs: a red (#dc3545) circle around the dog (no fill), with a dark halo under it. */
+.br-dog.sick .br-halo { display: inline; stroke: rgba(0, 0, 0, 0.7); stroke-width: 5; }
+.br-dog.sick .br-ring { display: inline; stroke: #dc3545; stroke-width: 2.6; }
+/* Carriers (one copy, healthy): the same circle, dotted. */
+.br-dog.carrier .br-halo { display: inline; stroke: rgba(0, 0, 0, 0.6); stroke-width: 4.5; }
+.br-dog.carrier .br-ring { display: inline; stroke: #fff; stroke-width: 2.4; stroke-dasharray: 0.1 5; stroke-linecap: round; }
 .br-label { font-family: var(--font-label); font-size: 17px; fill: var(--ink-2); text-anchor: middle; }
 .br-head { font-size: 22px; fill: var(--ink); }
 .br-row { text-anchor: start; font-size: 15px; }
 .br-row-n { fill: var(--ink-3); font-size: 13.5px; }
 .br-row-n.has-sick { fill: var(--ink); font-weight: 600; }
 .br-sire { fill: var(--gold); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+/* The popular sire effect: a layer of the page background over the risky tree (it dims everything but blends into the page), with the sire and his descendants above it. */
+.br-dim { fill: var(--bg); fill-opacity: 0.86; pointer-events: none; } /* the page's own background, so the layer has no visible edge */
+.br-spot-note { fill: var(--gold); font-size: 15px; text-anchor: middle; }
 .br-link { fill: none; stroke-width: 6; stroke-linecap: round; }
 .br-tree-link { stroke-width: 3.5; opacity: 0.8; }
 .br-legend { list-style: none; margin: 0; padding: 8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 0.9rem; font-family: var(--font-label); font-size: 0.75rem; color: var(--ink-2); }
 .br-legend li { display: flex; align-items: center; gap: 0.35em; }
 .br-legend svg { width: 22px; height: 22px; overflow: visible; }
 .br-key-dog { font-family: "LilPuppies"; font-size: 22px; text-anchor: middle; dominant-baseline: central; }
-.br-key-ring { width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px rgba(0, 0, 0, 0.7); margin: 0 0.2em; }
+.br-key-ring { width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 2px #dc3545, 0 0 0 3.5px rgba(0, 0, 0, 0.7); margin: 0 0.2em; }
 .br-key-ring.dotted { box-shadow: none; border: 2px dotted #fff; outline: 1.5px solid rgba(0, 0, 0, 0.6); }
 .br-btn { display: inline-block; margin-top: 0.9rem; font-family: var(--font-label); font-size: 0.85rem; padding: 0.45rem 1rem; border-radius: 999px; border: 1px solid var(--gold); background: none; color: var(--ink); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
 .br-btn:hover { background: var(--gold); color: var(--bg); }
@@ -2832,3 +2866,83 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 .br-ref-v { font-size: 14px; fill: var(--ink); font-weight: 600; }
 .br-axis { stroke: var(--ink-3); }
 .br-tick { font-size: 13px; fill: var(--ink-3); }
+
+/* ---------- the Breeding tab's intro: a full-screen hero like Evolution's, with its scene on the right ---------- */
+.hero-breed {
+  padding-top: 88px;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-areas: "text vis"; column-gap: clamp(20px, 3vw, 48px);
+  background: none; /* no glow behind this intro */
+}
+.hero-breed::after { display: none; } /* nor the rings */
+.hero-breed .hero-inner { grid-area: text; min-width: 0; }
+.hero-breed h1 { font-size: clamp(2.15rem, 1.2rem + 3.8vw, 4.7rem); margin-bottom: 1.5rem; max-width: 45rem; text-wrap: balance; }
+.hero-breed .dek { font-size: clamp(1.1rem, 1rem + 0.45vw, 1.4rem); max-width: 40rem; }
+.hero-breed-scene { grid-area: vis; margin: 0; position: relative; z-index: 1; align-self: center; min-width: 0; }
+.hero-breed-scene .campfire-img { max-height: calc(100svh - 110px); }
+/* Its soft edge follows a rounded rectangle in both themes (the other scenes round only in light mode). */
+.hero-breed-scene .campfire-img, :root[data-theme="light"] .hero-breed-scene .campfire-img {
+  --round-fade: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 90' preserveAspectRatio='none'%3E%3Cfilter id='b' x='-20%25' y='-20%25' width='140%25' height='140%25'%3E%3CfeGaussianBlur stdDeviation='2.2'/%3E%3C/filter%3E%3Crect x='5.5' y='5' width='149' height='80' rx='18' fill='%23000' filter='url(%23b)'/%3E%3C/svg%3E");
+  -webkit-mask-image: var(--round-fade); mask-image: var(--round-fade);
+  -webkit-mask-size: 100% 100%; mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-composite: source-over; mask-composite: add;
+}
+@media (min-width: 901px) and (min-height: 521px) { .hero-breed { align-items: center; padding-bottom: 88px; } }
+/* Upright phones and tablets: the scene on top, the heading and intro below it, on one screen. */
+@media (max-width: 900px) and (orientation: portrait) {
+  .hero-breed { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 1fr) auto; grid-template-areas: "vis" "text"; row-gap: 14px; padding-bottom: 28px; align-items: stretch; }
+  .hero-breed .hero-inner { align-self: end; }
+  .hero-breed-scene { display: flex; align-items: center; justify-content: center; min-height: 0; }
+  .hero-breed-scene .campfire-img { max-height: 100%; }
+  .hero-breed-scene { margin-inline: calc(-1 * var(--gutter)); } /* the scene runs edge to edge */
+  .hero-breed .scroll-cue { display: none; }
+  .hero-breed .motion-toggle { grid-area: vis; top: 0; bottom: auto; right: 0; padding: 0; width: 32px; height: 32px; justify-content: center; }
+}
+@media (max-width: 900px) and (orientation: portrait) and (max-height: 700px) {
+  .hero-breed .hero-breed-tip { display: none; }
+  .hero-breed h1 { margin-bottom: 0.9rem; }
+}
+/* Sideways phones: the scene in a column beside the text. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .hero-breed { padding-bottom: 52px; align-items: center; }
+  .hero-breed .scroll-cue { display: none; }
+  .hero-breed h1 { font-size: 1.9rem; margin-bottom: 0.7rem; }
+  .hero-breed .eyebrow { margin-bottom: 0.5rem; }
+  .hero-breed .dek { font-size: 0.98rem; margin-bottom: 0; }
+  .hero-breed .hero-breed-tip { display: none; }
+  .hero-breed-scene .campfire-img { max-height: calc(100svh - 110px); }
+}
+:root[data-theme="light"] .hero-breed { background: none; }
+/* Short laptop screens: drop the scroll cue so the intro still fits one screen beside the bigger scene. */
+@media (min-width: 901px) and (max-height: 760px) { .hero-breed .scroll-cue { display: none; } .hero-breed h1 { margin-bottom: 1rem; } }
+/* Sideways phones: an even split, so the text fits beside the scene. */
+@media (max-height: 520px) and (orientation: landscape) { .hero-breed { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+/* The birds and bees icons in the Breeding intro's eyebrow: each centred above its word. The icon
+   shifts back by half the trailing letter-spacing so it centres on the letters themselves. */
+.icon-word { display: inline-flex; flex-direction: column; align-items: center; vertical-align: bottom; }
+.inline-icon { display: block; width: 1.9em; height: 1.9em; margin: 0 0 0.15em; transform: translateX(-0.09em); }
+/* Their flight paths: faint dotted lines trailing off to the left of each icon. */
+.flying { position: relative; display: block; }
+.flight-trail { position: absolute; right: 100%; top: 50%; width: 3.2em; height: 1.45em; transform: translateY(-62%); overflow: visible; pointer-events: none; }
+.flight-trail path { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 0 3.6; opacity: 0.55; }
+/* The Breeding tab's COI equation: serif maths, each part in its own colour, with swoopy arrows from notes. */
+.br-eq-t { font-family: var(--font-display); fill: var(--ink); }
+.br-eq-t.it { font-style: italic; }
+.br-eq-note-t { font-size: 18px; fill: var(--ink-2); }
+.br-swoop { fill: none; stroke-width: 1.8; stroke-linecap: round; }
+.br-swoop-head { fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.br-eq-ex { font-size: 18px; fill: var(--ink-3); }
+.br-legend.is-off { visibility: hidden; } /* the dogs' key: not needed beside the equation */
+/* Tracing a dog's COI in the family trees: its paths to shared ancestors, coloured as in the equation. */
+.br-tree-dog { cursor: pointer; outline: none; }
+.br-tree.is-tracing .br-tree-dog:not(.is-on) { opacity: 0.28 !important; }
+.br-tree.is-tracing .br-tree-links, .br-tree.is-tracing .br-coi { opacity: 0.3; }
+.br-trace { pointer-events: none !important; }
+.br-trace-link { fill: none; stroke-width: 4; stroke-linecap: round; }
+.br-trace-link.is-parent { stroke: var(--ink-2); stroke-width: 2; stroke-dasharray: 2 6; }
+.br-trace-ring { fill: none; stroke-width: 2.4; }
+.br-readout { font-family: var(--font-display); font-size: 24px; fill: var(--ink); }
+.br-readout.is-hint { font-family: var(--font-label); font-size: 17px; fill: var(--ink-3); }
+.br-readout-small { font-size: 17px; }
+.br-hit { fill: transparent; stroke: none; pointer-events: all; }
+.br-eq, .br-eq * { pointer-events: none !important; } /* the equation (and its faded notes) never block the trees' dogs */

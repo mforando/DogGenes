@@ -4,27 +4,25 @@ import { puppyGlyph } from "./puppyGlyph";
  * A toy genetics model for the Breeding tab: how a puppy mixes its parents, and how the way a breed
  * is founded changes how often a hidden recessive disease turns up.
  *
- * Each dog has four DNA "blocks", each from one of six founding breeds (drawn as four stripes in
- * that breed's colour and pattern), a body shape (one of the six breeds' LilPuppies silhouettes)
+ * Each dog has four DNA "blocks", each from one of six founding family lines (drawn as four stripes in
+ * that line's colour and pattern), a body shape (a Golden Retriever or a Poodle silhouette)
  * and two copies of one disease gene. A puppy takes each block, its shape and one disease copy from its
  * mother or its father at random. One copy of the disease gene does nothing (a carrier); two make
  * the dog sick. Everything is seeded, so the page tells the same story on every visit.
  */
 
 /**
- * The six founding breeds, each one silhouette (LilPuppies), colour and pattern on the page. Picked
- * for silhouettes that read clearly as dogs at small sizes (standing, side-on) and differ in build;
- * breeds whose silhouettes read as blobs or bears when small (Bernese, setters lying down, Husky,
- * Dalmatian and others) are left out. Only silhouettes traced from openly licensed Wikimedia Commons
- * photos are used (credited in citations.ts and SOURCES.md).
+ * The six founding lines: three unrelated Golden Retriever families and three Poodle families, as
+ * when breeders build a doodle breed. Each line is one colour and pattern on the page, and each breed
+ * one LilPuppies silhouette (traced from Dog CEO photos; credited in citations.ts and SOURCES.md).
  */
 export const BREEDS = [
-  { code: "PARS", name: "Parson Russell Terrier" },
-  { code: "AZWK", name: "Azawakh" },
-  { code: "BULT", name: "Bull Terrier" },
-  { code: "GWHP", name: "German Wirehaired Pointer" },
-  { code: "BPIC", name: "Berger Picard" },
-  { code: "RATT", name: "Rat Terrier" },
+  { code: "SPOO", breed: "Poodle", name: "Poodle family 1" },
+  { code: "GOLD", breed: "Golden Retriever", name: "Golden Retriever family 2" },
+  { code: "SPOO", breed: "Poodle", name: "Poodle family 2" },
+  { code: "SPOO", breed: "Poodle", name: "Poodle family 3" },
+  { code: "GOLD", breed: "Golden Retriever", name: "Golden Retriever family 1" },
+  { code: "GOLD", breed: "Golden Retriever", name: "Golden Retriever family 3" },
 ].map((b) => ({ ...b, glyph: puppyGlyph(b.code)! }));
 export const LINES = BREEDS.length;
 const BLOCKS = 4;
@@ -51,6 +49,8 @@ export type Dog = {
   coi: number;
   momD?: Dog;
   dadD?: Dog;
+  /** Which parent each DNA block came from (0: mother, 1: father); founders have none. */
+  from?: number[];
 };
 
 export const sick = (d: Dog) => d.dis[0] && d.dis[1];
@@ -86,11 +86,15 @@ function founder(line: number, r: Rand, id: string, faulty: boolean, male: boole
 
 /** A puppy of `mom` and `dad`. */
 export function breed(mom: Dog, dad: Dog, r: Rand, id: string, g: number, male = r() < 0.5): Dog {
+  // Same draws, in the same order, as always (the seeded stories depend on it): shape, then each block.
+  const glyph = r() < 0.5 ? mom.glyph : dad.glyph;
+  const from = mom.blocks.map(() => (r() < 0.5 ? 0 : 1));
   return {
     id,
     g,
-    glyph: r() < 0.5 ? mom.glyph : dad.glyph,
-    blocks: mom.blocks.map((b, i) => (r() < 0.5 ? b : dad.blocks[i])),
+    glyph,
+    blocks: from.map((f, i) => (f ? dad.blocks[i] : mom.blocks[i])),
+    from,
     dis: [mom.dis[r() < 0.5 ? 0 : 1], dad.dis[r() < 0.5 ? 0 : 1]],
     male,
     mom: mom.id,
@@ -162,7 +166,7 @@ export type Way = "careful" | "risky";
 
 /**
  * Eight founders, then three generations of four litters of two (a son and a daughter).
- * Careful: founders from all six breeds, and every pairing the one with the lowest COI for the
+ * Careful: founders from all six families, and every pairing the one with the lowest COI for the
  * puppies (the least related pair) available. Risky: founders from just two lines, and a popular sire (a carrier, unknowingly) who
  * fathers three of the four litters; his son takes over in the next generation. Both start with
  * the same two carriers.
@@ -170,7 +174,7 @@ export type Way = "careful" | "risky";
 function pedigree(way: Way, seed: number): Pedigree {
   const r = rng(seed);
   const p = way === "careful" ? "pc" : "pr";
-  // Careful: all six breeds, plus two more founders from two of them. Risky: two breeds.
+  // Careful: all six families, plus two more founders from two of them. Risky: two families.
   const lines = way === "careful" ? shuffle([...shuffle([...Array(LINES).keys()], r), ...shuffle([...Array(LINES).keys()], r).slice(0, 2)], r) : (() => {
     const [a, b] = shuffle([...Array(LINES).keys()], r);
     return [a, b, a, b, a, b, a, b];
@@ -213,7 +217,7 @@ function pedigree(way: Way, seed: number): Pedigree {
 // ---------- scaled up: 60 dogs, ten generations ----------
 
 /**
- * Careful: all six breeds, and each mother is paired with whichever of six random males gives the
+ * Careful: all six families, and each mother is paired with whichever of six random males gives the
  * puppy the lowest COI.
  * Risky: three lines, and one popular sire (a carrier) fathers half of every generation, his son
  * taking over each time. Both start with the same six carriers in 60 dogs.
@@ -260,7 +264,13 @@ let cached: Scenario | null = null;
 export function scenario(): Scenario {
   if (cached) return cached;
   const c = crowd();
-  const mix = mixGenerations(c, 5);
+  // Random mixing: the first seed whose last generation has a sick dog or two (rare, but it happens).
+  let mix = mixGenerations(c, 5);
+  for (let s = 1; s < 5000; s++) {
+    const m = mixGenerations(c, 5, s);
+    const n = m[5].filter(sick).length;
+    if (n >= 1 && n <= 2) { mix = m; break; }
+  }
   let tree: Record<Way, Pedigree> | null = null;
   for (let s = 1; s < 5000 && !tree; s++) {
     const careful = pedigree("careful", s);
@@ -283,4 +293,47 @@ export function scenario(): Scenario {
 export function rerunPopulations(): Record<Way, Dog[]> {
   const s = Math.floor(Math.random() * 1e9);
   return { careful: population("careful", s), risky: population("risky", s + 1) };
+}
+
+/** One of Wright's paths behind a dog's COI: up from its father to a shared ancestor and down to its mother. */
+export type WrightPath = {
+  /** The shared ancestor. */
+  anc: Dog;
+  /** The father's side: the father, then each dog up to (and including) the ancestor. */
+  sire: Dog[];
+  /** The mother's side, the same way. */
+  dam: Dog[];
+  /** Generations from the father (n₁) and from the mother (n₂) up to the ancestor. */
+  n1: number;
+  n2: number;
+  /** This path's share of the COI: (½)^(n₁ + n₂ + 1) × (1 + F_A). */
+  term: number;
+};
+
+/**
+ * Wright's path method: every path that runs up from a dog's father to an ancestor he shares with
+ * its mother and back down to her, with no dog on it twice. The terms add up to the dog's COI
+ * (the same number the kinship recursion above gives).
+ */
+export function wrightPaths(x: Dog): WrightPath[] {
+  const s = x.dadD, d = x.momD;
+  if (!s || !d) return [];
+  // Every line up from a dog: itself, then through either parent, to each of its ancestors.
+  const ups = (a: Dog): Dog[][] => {
+    const out: Dog[][] = [[a]];
+    for (const p of [a.dadD, a.momD]) if (p) for (const q of ups(p)) out.push([a, ...q]);
+    return out;
+  };
+  const dams = ups(d);
+  const out: WrightPath[] = [];
+  for (const p1 of ups(s)) {
+    const anc = p1[p1.length - 1];
+    const seen = new Set(p1);
+    for (const p2 of dams) {
+      if (p2[p2.length - 1] !== anc || p2.slice(0, -1).some((q) => seen.has(q))) continue;
+      const n1 = p1.length - 1, n2 = p2.length - 1;
+      out.push({ anc, sire: p1, dam: p2, n1, n2, term: 0.5 ** (n1 + n2 + 1) * (1 + anc.coi) });
+    }
+  }
+  return out.sort((a, b) => b.term - a.term);
 }
