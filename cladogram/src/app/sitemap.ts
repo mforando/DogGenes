@@ -10,6 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const now = new Date();
   const pages: [string, number][] = [
     ["/", 1],
+    ["/breeding/", 0.8],
     ["/tree/", 0.9],
     ["/purpose/", 0.8],
     ["/explorer/", 0.7],

@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { MODERN_BREEDS } from "./history";
 import AncientBreeds from "@/components/AncientBreeds";
 import DigSites from "@/components/DigSites";
-import SelectionExplainer from "@/components/SelectionExplainer";
+import Link from "next/link";
 import { B, Clade, Term } from "@/components/Hints";
 
 /**
@@ -212,9 +212,8 @@ L(
     <p>
       Breeds came much later, and in a different way. In nature, the world decides which pups
       grow up and have puppies. Breeds were made by <strong>people picking which dogs got to have
-      puppies</strong>. Try it yourself:
+      puppies</strong>. That can make dogs sick: see how on the <Link href="/health/#breeding">Health</Link> tab.
     </p>
-    <SelectionExplainer />
   </>,
   <>
     <p>
@@ -229,9 +228,8 @@ L(
       of popular sires, which spreads one male&rsquo;s genes through a breed and reduces its genetic
       diversity. The result is breeds that are uniform within and share recent
       ancestry mostly with breeds of the same clade, which makes a breed tree a poor
-      analogue of a species phylogeny. The simulation contrasts the two
-      regimes:
+      analogue of a species phylogeny. The <Link href="/health/#breeding">Health</Link> tab simulates the two
+      regimes and what they mean for inherited disease.
     </p>
-    <SelectionExplainer />
   </>,
 );

@@ -1,0 +1,286 @@
+import { puppyGlyph } from "./puppyGlyph";
+
+/**
+ * A toy genetics model for the Breeding tab: how a puppy mixes its parents, and how the way a breed
+ * is founded changes how often a hidden recessive disease turns up.
+ *
+ * Each dog has four DNA "blocks", each from one of six founding breeds (drawn as four stripes in
+ * that breed's colour and pattern), a body shape (one of the six breeds' LilPuppies silhouettes)
+ * and two copies of one disease gene. A puppy takes each block, its shape and one disease copy from its
+ * mother or its father at random. One copy of the disease gene does nothing (a carrier); two make
+ * the dog sick. Everything is seeded, so the page tells the same story on every visit.
+ */
+
+/**
+ * The six founding breeds, each one silhouette (LilPuppies), colour and pattern on the page. Picked
+ * for silhouettes that read clearly as dogs at small sizes (standing, side-on) and differ in build;
+ * breeds whose silhouettes read as blobs or bears when small (Bernese, setters lying down, Husky,
+ * Dalmatian and others) are left out. Only silhouettes traced from openly licensed Wikimedia Commons
+ * photos are used (credited in citations.ts and SOURCES.md).
+ */
+export const BREEDS = [
+  { code: "PARS", name: "Parson Russell Terrier" },
+  { code: "AZWK", name: "Azawakh" },
+  { code: "BULT", name: "Bull Terrier" },
+  { code: "GWHP", name: "German Wirehaired Pointer" },
+  { code: "BPIC", name: "Berger Picard" },
+  { code: "RATT", name: "Rat Terrier" },
+].map((b) => ({ ...b, glyph: puppyGlyph(b.code)! }));
+export const LINES = BREEDS.length;
+const BLOCKS = 4;
+
+export type Dog = {
+  id: string;
+  /** Generation (0: founders). */
+  g: number;
+  glyph: string;
+  /** The founding line of each DNA block. */
+  blocks: number[];
+  /** The two copies of the disease gene: true is the faulty one. */
+  dis: [boolean, boolean];
+  male: boolean;
+  mom?: string;
+  dad?: string;
+  /** Share of each founding line in the dog's ancestry. */
+  anc: number[];
+  /**
+   * Coefficient of inbreeding (Wright's F): the chance that the two copies of a gene the dog
+   * carries are the same ancestor's copy, inherited down both sides of its family. Measured back
+   * to the founders, who count as unrelated.
+   */
+  coi: number;
+  momD?: Dog;
+  dadD?: Dog;
+};
+
+export const sick = (d: Dog) => d.dis[0] && d.dis[1];
+export const carrier = (d: Dog) => d.dis[0] !== d.dis[1];
+
+/** Seeded random numbers (mulberry32). */
+export function rng(seed: number) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+type Rand = () => number;
+const pick = <T,>(xs: T[], r: Rand) => xs[Math.floor(r() * xs.length)];
+function shuffle<T>(xs: T[], r: Rand) {
+  const a = xs.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+
+function founder(line: number, r: Rand, id: string, faulty: boolean, male: boolean): Dog {
+  const anc = new Array(LINES).fill(0);
+  anc[line] = 1;
+  return { id, g: 0, glyph: BREEDS[line].glyph, blocks: new Array(BLOCKS).fill(line), dis: [faulty, false], male, anc, coi: 0 };
+}
+
+/** A puppy of `mom` and `dad`. */
+export function breed(mom: Dog, dad: Dog, r: Rand, id: string, g: number, male = r() < 0.5): Dog {
+  return {
+    id,
+    g,
+    glyph: r() < 0.5 ? mom.glyph : dad.glyph,
+    blocks: mom.blocks.map((b, i) => (r() < 0.5 ? b : dad.blocks[i])),
+    dis: [mom.dis[r() < 0.5 ? 0 : 1], dad.dis[r() < 0.5 ? 0 : 1]],
+    male,
+    mom: mom.id,
+    dad: dad.id,
+    anc: mom.anc.map((x, i) => (x + dad.anc[i]) / 2),
+    coi: kinship(mom, dad),
+    momD: mom,
+    dadD: dad,
+  };
+}
+
+/**
+ * The coefficient of kinship of two dogs: the chance that a gene copy picked at random from each
+ * is the same ancestor's copy. A puppy's COI is its parents' kinship. Standard recursion: go up
+ * through the younger dog's parents; a dog with itself is ½(1 + its own COI); founders are unrelated.
+ */
+const kinMemo = new WeakMap<Dog, Map<Dog, number>>();
+export function kinship(a: Dog, b: Dog): number {
+  if (a === b) return 0.5 * (1 + a.coi);
+  if (a.g > b.g) [a, b] = [b, a];
+  const memo = kinMemo.get(a) ?? new Map<Dog, number>();
+  kinMemo.set(a, memo);
+  const hit = memo.get(b);
+  if (hit !== undefined) return hit;
+  const k = b.momD && b.dadD ? 0.5 * (kinship(a, b.momD) + kinship(a, b.dadD)) : 0;
+  memo.set(b, k);
+  return k;
+}
+/** How a careful breeder ranks a pairing: the puppies' COI first, then (to break ties) shared breeds. */
+const pairCost = (a: Dog, b: Dog) => kinship(a, b) + 0.001 * a.anc.reduce((s, x, i) => s + Math.min(x, b.anc[i]), 0);
+
+/** The founding line a puppy's block came through from one parent (its first block that matches). */
+export const passedLine = (child: Dog, parent: Dog) => {
+  const i = child.blocks.findIndex((b, k) => b === parent.blocks[k]);
+  return parent.blocks[i < 0 ? 0 : i];
+};
+
+
+// ---------- the crowd: eight lines, then random mixing ----------
+
+export const CROWD_PER_LINE = 16;
+
+/** 96 founders, 16 of each breed; about one in eight carries the disease gene. */
+export function crowd(seed = 11): Dog[] {
+  const r = rng(seed);
+  const out: Dog[] = [];
+  for (let line = 0; line < LINES; line++)
+    for (let k = 0; k < CROWD_PER_LINE; k++) out.push(founder(line, r, `c${line}-${k}`, r() < 0.125, k % 2 === 0));
+  return out;
+}
+
+/** Random mating for `gens` generations at a constant size: the generations, founders first. */
+export function mixGenerations(pop: Dog[], gens: number, seed = 5): Dog[][] {
+  const r = rng(seed);
+  const out = [pop];
+  for (let g = 1; g <= gens; g++) {
+    const prev = out[g - 1];
+    const moms = prev.filter((d) => !d.male);
+    const dads = prev.filter((d) => d.male);
+    out.push(prev.map((_, i) => breed(pick(moms, r), pick(dads, r), r, `m${g}-${i}`, g, i % 2 === 0)));
+  }
+  return out;
+}
+
+// ---------- building a breed: a small family tree, two ways ----------
+
+export type Pedigree = { gens: Dog[][]; sires: Set<string> };
+export type Way = "careful" | "risky";
+
+/**
+ * Eight founders, then three generations of four litters of two (a son and a daughter).
+ * Careful: founders from all six breeds, and every pairing the one with the lowest COI for the
+ * puppies (the least related pair) available. Risky: founders from just two lines, and a popular sire (a carrier, unknowingly) who
+ * fathers three of the four litters; his son takes over in the next generation. Both start with
+ * the same two carriers.
+ */
+function pedigree(way: Way, seed: number): Pedigree {
+  const r = rng(seed);
+  const p = way === "careful" ? "pc" : "pr";
+  // Careful: all six breeds, plus two more founders from two of them. Risky: two breeds.
+  const lines = way === "careful" ? shuffle([...shuffle([...Array(LINES).keys()], r), ...shuffle([...Array(LINES).keys()], r).slice(0, 2)], r) : (() => {
+    const [a, b] = shuffle([...Array(LINES).keys()], r);
+    return [a, b, a, b, a, b, a, b];
+  })();
+  // Founders alternate male, female; two carriers: in the risky way, the sire-to-be and one dam.
+  const carriers = way === "careful" ? new Set(shuffle([0, 1, 2, 3, 4, 5, 6, 7], r).slice(0, 2)) : new Set([0, 1 + 2 * Math.floor(r() * 4)]);
+  const g0 = lines.map((line, i) => founder(line, r, `${p}0-${i}`, carriers.has(i), i % 2 === 0));
+  const gens = [g0];
+  const sires = new Set<string>();
+  let sire: Dog | null = way === "risky" ? g0[0] : null;
+  for (let g = 1; g <= 3; g++) {
+    const prev = gens[g - 1];
+    const males = prev.filter((d) => d.male);
+    const females = shuffle(prev.filter((d) => !d.male), r);
+    let pairs: [Dog, Dog][];
+    if (way === "careful") {
+      const free = new Set(males);
+      pairs = females.map((f) => {
+        const m = [...free].sort((a, b) => pairCost(f, a) - pairCost(f, b))[0];
+        free.delete(m);
+        return [f, m];
+      });
+    } else {
+      sires.add(sire!.id);
+      const others = males.filter((m) => m !== sire);
+      pairs = females.map((f, i) => [f, i < 3 ? sire! : pick(others.length ? others : males, r)]);
+    }
+    const next: Dog[] = [];
+    pairs.forEach(([mom, dad], i) => {
+      next.push(breed(mom, dad, r, `${p}${g}-${2 * i}`, g, true));
+      next.push(breed(mom, dad, r, `${p}${g}-${2 * i + 1}`, g, false));
+    });
+    gens.push(next);
+    // His successor: one of his sons, chosen for looks (the gene can't be seen).
+    if (way === "risky") sire = pick(next.filter((d) => d.male && d.dad === sire!.id), r) ?? sire;
+  }
+  return { gens, sires };
+}
+
+// ---------- scaled up: 60 dogs, ten generations ----------
+
+/**
+ * Careful: all six breeds, and each mother is paired with whichever of six random males gives the
+ * puppy the lowest COI.
+ * Risky: three lines, and one popular sire (a carrier) fathers half of every generation, his son
+ * taking over each time. Both start with the same six carriers in 60 dogs.
+ */
+function population(way: Way, seed: number, n = 60, gens = 10): Dog[] {
+  const r = rng(seed);
+  const p = way === "careful" ? "qc" : "qr";
+  const nl = way === "careful" ? LINES : 3;
+  const lineOf = shuffle([...Array(LINES).keys()], r).slice(0, nl);
+  const carriers = new Set(shuffle([...Array(n).keys()].slice(1), r).slice(0, way === "careful" ? 6 : 5));
+  if (way === "risky") carriers.add(0); // the popular sire
+  let pop = [...Array(n).keys()].map((i) => founder(lineOf[i % nl], r, `${p}0-${i}`, carriers.has(i), i % 2 === 0));
+  let sire = pop[0];
+  for (let g = 1; g <= gens; g++) {
+    const moms = pop.filter((d) => !d.male);
+    const dads = pop.filter((d) => d.male);
+    const others = shuffle(dads.filter((d) => d !== sire), r).slice(0, 3);
+    const next = pop.map((_, i) => {
+      const mom = pick(moms, r);
+      let dad: Dog;
+      if (way === "careful") dad = shuffle(dads, r).slice(0, 6).sort((a, b) => pairCost(mom, a) - pairCost(mom, b))[0];
+      else dad = r() < 0.5 ? sire : pick(others, r);
+      return breed(mom, dad, r, `${p}${g}-${i}`, g, i % 2 === 0);
+    });
+    if (way === "risky") sire = pick(next.filter((d) => d.male && d.dad === sire.id), r) ?? pick(next.filter((d) => d.male), r);
+    pop = next;
+  }
+  return pop;
+}
+
+export type Scenario = {
+  crowd: Dog[];
+  mix: Dog[][];
+  tree: Record<Way, Pedigree>;
+  pop: Record<Way, Dog[]>;
+};
+
+/**
+ * The page's story, from the first seeds that tell it typically: random mixing keeps sick dogs
+ * rare; the careful breed has none in its last generation and the risky one several; scaled up,
+ * the careful way has at most one sick dog in 60 and the risky way many.
+ */
+let cached: Scenario | null = null;
+export function scenario(): Scenario {
+  if (cached) return cached;
+  const c = crowd();
+  const mix = mixGenerations(c, 5);
+  let tree: Record<Way, Pedigree> | null = null;
+  for (let s = 1; s < 5000 && !tree; s++) {
+    const careful = pedigree("careful", s);
+    const risky = pedigree("risky", s);
+    const last = (t: Pedigree) => t.gens[3].filter(sick).length;
+    if (careful.gens.flat().every((d) => !sick(d)) && last(risky) >= 3) tree = { careful, risky };
+  }
+  let pop: Record<Way, Dog[]> | null = null;
+  for (let s = 1; s < 5000 && !pop; s++) {
+    const careful = population("careful", s);
+    const risky = population("risky", s);
+    const ns = risky.filter(sick).length;
+    if (careful.filter(sick).length <= 1 && careful.filter(carrier).length >= 4 && ns >= 8 && ns <= 16) pop = { careful, risky };
+  }
+  cached = { crowd: c, mix, tree: tree!, pop: pop! };
+  return cached;
+}
+
+/** A fresh run of the scaled-up comparison, unseeded (the "Run again" button). */
+export function rerunPopulations(): Record<Way, Dog[]> {
+  const s = Math.floor(Math.random() * 1e9);
+  return { careful: population("careful", s), risky: population("risky", s + 1) };
+}

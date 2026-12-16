@@ -8,6 +8,7 @@ import { Lv } from "@/lib/readingLevel";
 import { Term } from "./Hints";
 import { JobStep, SCENES } from "./JobScenes";
 import JobNetwork from "./JobNetwork";
+import PawPrint from "./PawPrint";
 
 /**
  * The Purpose tab: an intro, then a scroller. On the left, a step on how to read the network, one
@@ -103,7 +104,11 @@ const IntroStep = memo(function IntroStep({ active, stepRef, total }: StepProps 
   return (
     <section ref={ref} data-index={0} className={`step${active ? " is-active" : ""}`} aria-labelledby="h-read">
       <div className="card">
-        <p className="kicker">How to read it</p>
+        <p className="kicker">
+          <PawPrint className="step-paw" />
+          How to read it
+          <PawPrint className="step-paw step-paw-end" />
+        </p>
         <h2 id="h-read">Every job, every breed</h2>
         <p>
           <Lv
@@ -141,7 +146,11 @@ const ExploreStep = memo(function ExploreStep({ i, active, stepRef }: StepProps 
   return (
     <section ref={ref} data-index={i} className={`step${active ? " is-active" : ""}`} aria-labelledby="h-explore">
       <div className="card">
-        <p className="kicker">Your turn</p>
+        <p className="kicker">
+          <PawPrint className="step-paw" />
+          Your turn
+          <PawPrint className="step-paw step-paw-end" />
+        </p>
         <h2 id="h-explore">Explore every job</h2>
         <p>
           <Lv

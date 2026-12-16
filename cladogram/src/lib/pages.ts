@@ -16,6 +16,7 @@ export type SitePage = {
 
 export const PAGES: SitePage[] = [
   { href: "/", label: "Evolution", title: "The evolution of dogs", tagline: "40,000 years, from Ice Age wolves to the first breeds." },
+  { href: "/breeding", label: "Breeding", title: "How a breed is made", tagline: "Mix two dogs, then build a breed two ways: why more family lines mean healthier puppies." },
   { href: "/tree", label: "Family Tree", title: "The dog breed family tree", tagline: "How 161 breeds are related, read from one DNA family tree." },
   { href: "/purpose", label: "Purpose", title: "Bred for purpose", tagline: "What each breed was bred to do, and whether its DNA agrees." },
   { href: "/purpose_old", label: "Purpose (old)", title: "Bred for purpose: the earlier version", tagline: "Breeds by job and family, a job explorer, and which jobs were crossbred most." },

@@ -117,6 +117,26 @@ const C = {
     url: "https://en.wikipedia.org/wiki/Herding_dog",
     license: "CC BY-SA 4.0",
   },
+  wikiCOI: {
+    text: "Wikipedia: Coefficient of inbreeding; Coefficient of relationship (what COI measures, how it is worked out from a pedigree, the reference values, and the under-5% guideline for dogs); paraphrased",
+    url: "https://en.wikipedia.org/wiki/Coefficient_of_inbreeding",
+    license: "CC BY-SA 4.0",
+  },
+  wikiInbreeding: {
+    text: "Wikipedia: Inbreeding; Popular sire effect; Dog breeding (carriers and recessive disease, the popular sire, pedigree analyses and genetic testing); paraphrased",
+    url: "https://en.wikipedia.org/wiki/Popular_sire_effect",
+    license: "CC BY-SA 4.0",
+  },
+  breedingGlyphs: {
+    text: "Dog silhouettes (LilPuppies font), traced from Wikimedia Commons photos: Parson Russell Terrier by Alephalpha (CC BY-SA 3.0); Azawakh by Cristian.vantu (CC BY-SA 4.0); Bull Terrier by Pixabay user TC-TORRES (CC0); German Wirehaired Pointer by JainaKo (CC BY-SA 3.0); Berger Picard by Cufleadh (CC BY-SA 3.0); Rat Terrier by Jadenschaul (CC BY-SA 4.0)",
+    url: "https://github.com/mforando/DogGenes/blob/main/SOURCES.md#6d-breeding-tab-how-a-breed-is-made",
+    license: "CC BY-SA 3.0 / CC BY-SA 4.0 / CC0",
+  },
+  breedingSim: {
+    text: "The breeding simulation (DNA blocks, disease gene, pedigrees and COI) is this site's own simplified model, not real dog DNA",
+    url: "https://github.com/mforando/DogGenes/blob/main/cladogram/src/lib/breeding.ts",
+    license: "original work for this site; no outside data",
+  },
   pudding: { text: "Layout inspired by The Pudding, “Every Outdoor Basketball Court in the U.S.A.” (2024)", url: "https://pudding.cool/2024/09/courts/", license: "© The Pudding; design inspiration only, not openly licensed" },
 } satisfies Record<string, Cite>;
 
@@ -138,6 +158,7 @@ const BY_PAGE: Record<string, CiteKey[]> = {
   "/sources/breeds": ["wikiFacts"],
   "/about": [],
   "/donate": [],
+  "/breeding": ["wikiCOI", "wikiInbreeding", "breedingGlyphs", "breedingSim"],
   "/popularity": ["akc", "tidytuesday", "wikiFacts", "wikiTopBreeds", "parker", "dogceo", "commons"],
 };
 

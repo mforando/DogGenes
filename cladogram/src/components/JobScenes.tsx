@@ -6,6 +6,7 @@ import { Lv } from "@/lib/readingLevel";
 import { B } from "./Hints";
 import Link from "next/link";
 import PuppySwatch from "./PuppySwatch";
+import PawPrint from "./PawPrint";
 import { data } from "@/lib/tree";
 import { cladeVar } from "@/lib/palette";
 import { breedPath, hasBreedPage } from "@/lib/breedLinks";
@@ -261,7 +262,9 @@ export const JobStep = memo(function JobStep({
     <section ref={ref} data-index={i} id={s.slug} className={`step job-step${active ? " is-active" : ""}`} aria-labelledby={`h-${s.slug}`}>
       <div className="card job-scene">
         <p className="kicker">
+          <PawPrint className="step-paw" />
           Job {i} of {n}
+          <PawPrint className="step-paw step-paw-end" />
         </p>
         <h2 id={`h-${s.slug}`} className="job-scene-title">
           {s.job}

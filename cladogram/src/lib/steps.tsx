@@ -5,7 +5,7 @@ import type { CircosView } from "@/components/Circos";
 import { CIRCOS_STEPS } from "./circosSteps";
 import { MODERN_BREEDS } from "./history";
 import { CONTINENT_BREEDS } from "./regions";
-import SelectionExplainer from "@/components/SelectionExplainer";
+import Link from "next/link";
 import MissingLinkFigure from "@/components/MissingLinkFigure";
 import AncientBreeds from "@/components/AncientBreeds";
 import DigSites from "@/components/DigSites";
@@ -239,10 +239,9 @@ export const HISTORY_STEPS: Step[] = [
           Modern breeds were carved from that regional stock, mostly in the last two centuries,
           and by a different process. For most of their history, dogs changed the way wild
           animals do. Breeds were made by <strong>people choosing which dogs had puppies</strong>, selecting for a
-          few traits and then closing the studbooks. That leaves a distinct mark in their <Term id="dna">DNA</Term>. The
-          simulation below shows the difference.
+          few traits and then closing the studbooks. That leaves a distinct mark in their <Term id="dna">DNA</Term>, and
+          in their health: the <Link href="/health/#breeding">Health</Link> tab simulates the difference.
         </p>
-        <SelectionExplainer />
       </>
     ),
     view: { color: "ink" },

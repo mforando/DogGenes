@@ -20,6 +20,7 @@ type Org = {
   /** Short facts, each from the organization's own site (see `sources`). */
   facts: { label: string; value: string }[];
   about: string;
+  /** The pages the profile was written from (kept as a record; not shown on the page). */
   sources: string[];
 };
 
@@ -54,6 +55,20 @@ const ORGS: Org[] = [
     ],
     sources: ["https://www.newbeginningsrescue.org/", "https://www.newbeginningsrescue.org/about-our-rescue"],
   },
+  {
+    name: "Dog CEO API",
+    site: "https://dog.ceo/dog-api",
+    donate: "https://buymeacoffee.com/elliottlan",
+    about:
+      "A free collection of open-source dog pictures, which it calls the internet's biggest, and the source of many of the breed photos on this site. Its original images come from the Stanford Dogs Dataset, and dog owners can add photos of their own dogs through GitHub. Donations help pay its hosting bills and keep it free for everyone to use.",
+    facts: [
+      { label: "Used here for", value: "Breed photos across this site" },
+      { label: "Images from", value: "The Stanford Dogs Dataset, plus photos sent in by dog owners" },
+      { label: "Cost", value: "Free to access and use" },
+      { label: "Donations go to", value: "Hosting bills" },
+    ],
+    sources: ["https://dog.ceo/dog-api", "https://dog.ceo/dog-api/about"],
+  },
 ];
 
 export default function Page() {
@@ -65,7 +80,7 @@ export default function Page() {
           <p className="eyebrow">Donate</p>
           <h1>Support <span className="donate-mark">dogs</span></h1>
           <p className="pairs-lede">
-            DogGenes is completely non-profit. There are no ads, no paywall and nothing for sale. I built it to explore
+            This project is completely non-profit. There are no ads, no paywall and nothing for sale. I built it to explore
             AI-assisted web development, to brush up on my scrollytelling and data visualization skills, to try out new
             data visualization and interaction techniques, and to learn more about dogs.
           </p>
@@ -99,17 +114,6 @@ export default function Page() {
                 <a className="donate-site" href={o.site} target="_blank" rel="noopener noreferrer">
                   Visit their website
                 </a>
-              </p>
-              <p className="donate-src">
-                Profile from the organization&rsquo;s own site:{" "}
-                {o.sources.map((s, i) => (
-                  <span key={s}>
-                    {i > 0 && ", "}
-                    <a href={s} target="_blank" rel="noopener noreferrer">
-                      {s.replace(/^https?:\/\//, "").replace(/\/$/, "")}
-                    </a>
-                  </span>
-                ))}
               </p>
             </li>
           ))}

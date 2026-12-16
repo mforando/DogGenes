@@ -2757,26 +2757,23 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 .donate-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 0.8rem 1.4rem; margin: 0 0 1.3rem; font-family: var(--font-label); }
 .donate-facts dt { font-size: 0.7rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); margin: 0 0 0.2rem; }
 .donate-facts dd { margin: 0; font-size: 0.9rem; color: var(--ink); line-height: 1.4; }
-.donate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.4rem; margin: 0 0 1rem; font-family: var(--font-label); }
+.donate-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.4rem; margin: 0; font-family: var(--font-label); }
 .donate-btn { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.6rem 1.15rem; border-radius: 999px; background: var(--gold); color: var(--bg); text-decoration: none; font-size: 0.92rem; font-weight: 600; transition: filter .15s ease; }
 .donate-btn:hover { filter: brightness(1.08); }
 .donate-btn:focus-visible, .donate-site:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .donate-site { color: var(--gold); text-decoration: none; border-bottom: 1px solid var(--gold-dim); font-size: 0.9rem; }
-.donate-src { margin: 0; font-family: var(--font-label); font-size: 0.76rem; color: var(--ink-3); }
-.donate-src a { color: var(--ink-2); text-decoration: none; border-bottom: 1px solid var(--rule); }
-/* Donate page, printed or saved as a PDF: Letter/A4 with real margins, ink on white (the light
-   palette), only the page's own content (no nav, switches, skip link or footer), each profile kept
+/* Donate page, printed or saved as a PDF: in the theme on screen (dark or light), the page's colour
+   running to the paper's edges, the text kept off them by the body's padding (repeated on every
+   page), only the page's own content (no nav, switches, skip link or footer), each profile kept
    whole on one page, and the websites' addresses written out for paper. */
-@page donate { margin: 0.75in 0.7in; }
+@page donate { margin: 0; }
 @media print {
-  html:has(.donate-page) {
-    color-scheme: light;
-    --bg: #fff; --bg-raise: #fff; --rule: #bcd0c6;
-    --ink: #0d1f18; --ink-2: #24453a; --ink-3: #3e5f53;
-    --gold: #b24e00; --gold-dim: #d06800;
-    background: #fff;
+  html:has(.donate-page) { background: var(--bg); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  html:has(.donate-page) body {
+    page: donate; background: var(--bg); color: var(--ink);
+    padding: 0.75in 0.7in; box-decoration-break: clone; -webkit-box-decoration-break: clone;
+    print-color-adjust: exact; -webkit-print-color-adjust: exact;
   }
-  html:has(.donate-page) body { page: donate; background: #fff; color: var(--ink); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   html:has(.donate-page) body::before,
   html:has(.donate-page) :is(.site-nav, .nav-tools, .skip-link, .gloss, .level-pin, .site-footer, .chapter-next, .rotate-hint) { display: none !important; }
   .donate-page { padding: 0; max-width: none; margin: 0; }
@@ -2785,9 +2782,53 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
   .donate-page .pairs-head, .donate-page h2, .donate-page h3 { break-after: avoid; }
   .donate-page .pairs-lede { orphans: 3; widows: 3; }
   .donate-orgs { gap: 1.1rem; margin-bottom: 1.4rem; }
-  .donate-org { background: none; padding: 1.1rem 1.3rem; break-inside: avoid; }
+  .donate-org { padding: 1.1rem 1.3rem; break-inside: avoid; }
   .donate-facts { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .donate-btn { background: none; color: var(--gold); border: 1.5px solid var(--gold); filter: none; }
   .donate-site::after { content: " (" attr(href) ")"; color: var(--ink-3); border: 0; }
   .donate-page a { text-decoration: none; }
 }
+/* Health: the breeding simulation (moved from the Evolution tab's last step), in a card-width
+   column with the same note styling it had inside the step card. */
+.hl-breeding .sel { max-width: 44rem; padding: 1.2rem 1.4rem; border: 1px solid var(--rule); background: var(--bg-raise); }
+.hl-breeding .sel-note { font-family: var(--font-label); font-size: 0.85rem; line-height: 1.5; color: var(--ink-2); margin: 0.6rem 0 0.8rem; }
+/* Breeding tab (BreedingStory.tsx): LilPuppies dogs striped by founding line, packed by a force
+   simulation, and family trees whose lines carry the parents' colours. */
+.br-scrolly .figure { padding: 60px 0 12px; }
+.br-stage { flex-direction: column; min-height: 0; height: 100%; }
+.br-svg { display: block; flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; }
+.br-dog text { font-family: "LilPuppies"; font-size: 36px; text-anchor: middle; dominant-baseline: central; }
+.br-halo, .br-ring { display: none; fill: none; stroke-linejoin: round; }
+/* Sick dogs: a white outline, with a dark halo outside it so it also shows on the light page. */
+.br-dog.sick .br-halo { display: inline; stroke: rgba(0, 0, 0, 0.7); stroke-width: 7; }
+.br-dog.sick .br-ring { display: inline; stroke: #fff; stroke-width: 3.4; }
+/* Carriers (one copy, healthy): the same outline, dotted. */
+.br-dog.carrier .br-halo { display: inline; stroke: rgba(0, 0, 0, 0.6); stroke-width: 6; }
+.br-dog.carrier .br-ring { display: inline; stroke: #fff; stroke-width: 2.6; stroke-dasharray: 1.5 3; stroke-linecap: round; }
+.br-label { font-family: var(--font-label); font-size: 17px; fill: var(--ink-2); text-anchor: middle; }
+.br-head { font-size: 22px; fill: var(--ink); }
+.br-row { text-anchor: start; font-size: 15px; }
+.br-row-n { fill: var(--ink-3); font-size: 13.5px; }
+.br-row-n.has-sick { fill: var(--ink); font-weight: 600; }
+.br-sire { fill: var(--gold); font-size: 13px; letter-spacing: 0.06em; text-transform: uppercase; }
+.br-link { fill: none; stroke-width: 6; stroke-linecap: round; }
+.br-tree-link { stroke-width: 3.5; opacity: 0.8; }
+.br-legend { list-style: none; margin: 0; padding: 8px 0 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 0.9rem; font-family: var(--font-label); font-size: 0.75rem; color: var(--ink-2); }
+.br-legend li { display: flex; align-items: center; gap: 0.35em; }
+.br-legend svg { width: 22px; height: 22px; overflow: visible; }
+.br-key-dog { font-family: "LilPuppies"; font-size: 22px; text-anchor: middle; dominant-baseline: central; }
+.br-key-ring { width: 11px; height: 11px; border-radius: 50%; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px rgba(0, 0, 0, 0.7); margin: 0 0.2em; }
+.br-key-ring.dotted { box-shadow: none; border: 2px dotted #fff; outline: 1.5px solid rgba(0, 0, 0, 0.6); }
+.br-btn { display: inline-block; margin-top: 0.9rem; font-family: var(--font-label); font-size: 0.85rem; padding: 0.45rem 1rem; border-radius: 999px; border: 1px solid var(--gold); background: none; color: var(--ink); cursor: pointer; transition: background-color .15s ease, color .15s ease; }
+.br-btn:hover { background: var(--gold); color: var(--bg); }
+.br-btn:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.br-scrolly .card a { color: var(--gold); }
+/* Breeding: COI under each puppy in the family trees, and the COI scale step. */
+.br-coi { font-size: 12.5px; fill: var(--ink-3); font-variant-numeric: tabular-nums; }
+.br-coi.high { fill: var(--ink); font-weight: 600; }
+.br-guide { fill: var(--gold); opacity: 0.1; }
+.br-guide-t { text-anchor: start; font-size: 14px; fill: var(--gold); }
+.br-ref { stroke: var(--ink-3); stroke-dasharray: 3 4; }
+.br-ref-t { font-size: 14px; fill: var(--ink-2); }
+.br-ref-v { font-size: 14px; fill: var(--ink); font-weight: 600; }
+.br-axis { stroke: var(--ink-3); }
+.br-tick { font-size: 13px; fill: var(--ink-3); }
