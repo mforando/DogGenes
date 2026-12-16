@@ -4,17 +4,24 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import { useMotionPaused } from "@/lib/motion";
 import { Lv } from "@/lib/readingLevel";
 import { B } from "./Hints";
+import Link from "next/link";
+import PuppySwatch from "./PuppySwatch";
+import { data } from "@/lib/tree";
+import { cladeVar } from "@/lib/palette";
+import { breedPath, hasBreedPage } from "@/lib/breedLinks";
+import { jobBreeds, jobPage, jobPath } from "@/lib/jobPages";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
 /** duties: the work dogs of this kind do for people. needs: the traits breeds of this kind were
  *  selected for (each from the kind's English Wikipedia article, CC BY-SA 4.0). */
-type Scene = { file: string; job: string; alt: string; adult: ReactNode; puppy: ReactNode; duties: string[]; needs: string[] };
+type Scene = { file: string; slug: string; job: string; alt: string; adult: ReactNode; puppy: ReactNode; duties: string[]; needs: string[] };
 
 /** Seven breeds at seven of the jobs on this page (each breed's job is the one the page gives it). */
 const SCENES: Scene[] = [
   {
     file: "herder",
+    slug: "herders",
     job: "Herders",
     alt: "At dusk in a hilly pasture, a shepherd with a staff gestures as a black-and-white Border Collie works a small flock of sheep.",
     adult: (
@@ -45,6 +52,7 @@ const SCENES: Scene[] = [
   },
   {
     file: "flock-guardian",
+    slug: "flock-guardians",
     job: "Flock guardians",
     alt: "On a high mountain plain below snowy peaks, a huge black-and-tan Tibetan Mastiff stands between a family and a brown bear, barking it away.",
     adult: (
@@ -76,6 +84,7 @@ const SCENES: Scene[] = [
   },
   {
     file: "sled-dog",
+    slug: "sled-dogs",
     job: "Sled dogs",
     alt: "At sunset in a snowy forest, a team of grey-and-white huskies pulls a wooden sled and its fur-hooded driver across the snow.",
     adult: (
@@ -108,6 +117,7 @@ const SCENES: Scene[] = [
   },
   {
     file: "scent-hound",
+    slug: "scent-hounds",
     job: "Scent hounds",
     alt: "On a wet city street at night, a police officer holds the long lead of a Bloodhound that sniffs along the pavement.",
     adult: (
@@ -137,6 +147,7 @@ const SCENES: Scene[] = [
   },
   {
     file: "gun-dog",
+    slug: "gun-dogs",
     job: "Gun dogs",
     alt: "In a moonlit field, a white-and-black speckled English Setter walks ahead of a hunter carrying a gun.",
     adult: (
@@ -165,6 +176,7 @@ const SCENES: Scene[] = [
   },
   {
     file: "terrier",
+    slug: "terriers",
     job: "Ratters & terriers",
     alt: "In a sunny meadow, a small tan, black and white terrier noses into a hedgerow as rats scurry out of a nest.",
     adult: (
@@ -194,6 +206,7 @@ const SCENES: Scene[] = [
   },
   {
     file: "companion",
+    slug: "companions",
     job: "Companions",
     alt: "A Bulldog sleeps on a person's lap in a cozy room, a fire burning in the fireplace behind it.",
     adult: (
@@ -403,6 +416,7 @@ export default function JobScenes() {
                       ))}
                     </ul>
                   </div>
+                  <JobBreeds slug={s.slug} />
                 </figcaption>
               </figure>
             );
@@ -432,5 +446,45 @@ export default function JobScenes() {
         </button>
       </div>
     </section>
+  );
+}
+
+/**
+ * The foot of a job's card: every study breed in the job's category as its LilPuppies dog in its
+ * family's colour (in family-tree order, each linking to its breed page), then a button to the
+ * job's own page. The icons stay out of the tab order (the job's page lists the same breeds as
+ * links); the button is the card's one stop.
+ */
+function JobBreeds({ slug }: { slug: string }) {
+  const job = jobPage(slug)!;
+  const codes = jobBreeds(job.purpose);
+  return (
+    <div className="job-breeds">
+      <p className="job-spec-h">
+        The breeds <span className="job-breeds-n">{codes.length}</span>
+      </p>
+      <ul className="job-breed-icons" aria-label={`${codes.length} breeds in this job`}>
+        {codes.map((c) => {
+          const name = data.breeds[c]?.name ?? c;
+          const icon = <PuppySwatch code={c} color={cladeVar(data.breeds[c]?.clade ?? null, c)} />;
+          return (
+            <li key={c} title={name}>
+              {hasBreedPage(c) ? (
+                <Link href={breedPath(c)} aria-label={name} tabIndex={-1} draggable={false}>
+                  {icon}
+                </Link>
+              ) : (
+                <span role="img" aria-label={name}>
+                  {icon}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <Link href={jobPath(slug)} className="job-more" draggable={false}>
+        Learn more about {job.name.toLowerCase()} <span aria-hidden="true">→</span>
+      </Link>
+    </div>
   );
 }

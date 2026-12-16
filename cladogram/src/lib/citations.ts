@@ -131,6 +131,7 @@ const BY_PAGE: Record<string, CiteKey[]> = {
   "/tree": ["parker", "breedHistories", "wikiFacts", "dogceo", "commons", "silhouettes"],
   "/purpose": ["parker", "breedHistories", "wikiFacts", "wikiDogTypes", "dogceo", "commons"],
   "/explorer": ["dogceo", "commons", "parker", "breedHistories", "wikiFacts", "pudding"],
+  "/purpose_old": ["parker", "breedHistories", "wikiFacts", "dogceo", "commons"],
   "/health": ["parker", "omia", "wikiFacts", "donner", "brown", "marchant", "karmi", "dogwellnet", "dap", "dogceo", "commons"],
   "/names": ["nyc", "toronto", "wikiFacts", "torontoCensus", "acsAncestry", "monroe", "parker", "dogceo", "commons"],
   "/game": ["dogceo", "stanfordDogs", "resnet", "akc"],
@@ -142,11 +143,15 @@ const BY_PAGE: Record<string, CiteKey[]> = {
 /** Breed pages (/breeds/…) draw on the study, Wikipedia, the AKC and NYC licensing data. */
 const BREED_CITES: CiteKey[] = ["parker", "wikiFacts", "akc", "nyc", "dogceo", "commons"];
 
+/** Job pages (/purpose/<job>/): breeds by job (breed histories), with families from the study. */
+const JOB_CITES: CiteKey[] = ["breedHistories", "parker", "commons"];
+
 /** The page's route without the base path or a trailing slash. */
 export const routeOf = (pathname: string) => pathname.replace(/\/+$/, "") || "/";
 
 /** The source keys a page lists in its footer, in order. */
 export function pageCiteKeys(pathname: string): CiteKey[] {
   const path = routeOf(pathname);
+  if (path.startsWith("/purpose/")) return JOB_CITES; // the job pages
   return BY_PAGE[path] ?? (path.startsWith("/breeds") ? BREED_CITES : BY_PAGE["/"]);
 }

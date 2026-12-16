@@ -2070,6 +2070,20 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2
 /* Where it lives: hanging off the reading-level pill, out of the flow, so the pill (and the
    "?" button on the family-tree page) stay exactly where they are. */
 .nav-tools .theme-toggle, .level-pin .theme-toggle, .gloss .theme-toggle { position: absolute; right: calc(100% + 12px); top: 50%; transform: translateY(-50%); }
+/* Desktop: the switch sits outside the tools box, so the box keeps room for it; otherwise the last
+   page links can run under it on narrower desktops. Between 901 and 1279px the links sit a little
+   closer together so all nine stay on one row where they can. */
+@media (min-width: 901px) {
+  .site-nav > ul { margin-right: 74px; }
+}
+@media (min-width: 901px) and (max-width: 1279px) {
+  .site-nav ul { column-gap: clamp(0.7rem, 2.6vw - 0.4rem, 1.4rem); }
+}
+/* 901-1100px: the links are one swipeable row (see "Seven tabs" above); it shrinks to the room it
+   has and fades at its right edge where more links are scrolled out of view. */
+@media (min-width: 901px) and (max-width: 1100px) {
+  .site-nav > ul { min-width: 0; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+}
 @media (max-width: 900px) and (orientation: portrait) {
   /* Phones held upright: the pill sits at the left on its own row, so the switch goes to its right. */
   .nav-tools .theme-toggle { right: auto; left: calc(100% + 12px); }
@@ -2531,6 +2545,43 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 .job-spec-list:last-child { margin-bottom: 0; }
 .job-spec-list li { position: relative; padding-left: 1rem; }
 .job-spec-list li::before { content: ""; position: absolute; left: 0; top: 0.72em; width: 0.45rem; height: 1px; background: var(--gold); }
+/* The job's breeds, as their LilPuppies dogs, and the button to the job's page. */
+.job-breeds { margin-top: 1rem; padding-top: 0.8rem; border-top: 1px solid var(--rule); }
+.job-breeds-n { margin-left: 0.4em; color: var(--ink-3); }
+.job-breed-icons { list-style: none; margin: 0 0 1rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.15rem 0.2rem; font-size: 1.25rem; }
+.job-breed-icons li { display: flex; }
+.job-breed-icons a, .job-breed-icons span[role="img"] { display: flex; align-items: center; justify-content: center; width: 1.7em; height: 1.7em; border-radius: 6px; text-decoration: none; transition: background-color .15s ease; }
+.job-breed-icons a:hover { background: var(--bg-raise); }
+.job-breed-icons .pup-swatch { transform: none; }
+.job-breed-icons i { width: 0.55em; height: 0.55em; border-radius: 2px; }
+.job-more { display: inline-flex; align-items: center; gap: 0.5em; padding: 0.55rem 1.1rem; border: 1px solid var(--gold); border-radius: 999px; color: var(--ink); text-decoration: none; font-family: var(--font-label); font-size: 0.85rem; transition: background-color .15s ease, color .15s ease; }
+.job-more:hover { background: var(--gold); color: var(--bg); }
+.job-more:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.job-page-breeds { list-style: none; padding: 0; margin: 0 0 2rem; }
+.job-page-breeds li { margin-bottom: 0.4rem; break-inside: avoid; }
+/* Purpose tab: jobs and breeds as a network (JobNetwork.tsx). */
+.job-network { position: relative; max-width: 920px; margin: 1.5rem auto 0; }
+.job-network svg { display: block; width: 100%; height: auto; overflow: hidden; }
+.jn-narrow .jn-name { display: none; }
+.jn-narrow .jn-breed circle { r: 5; }
+.jn-links line { stroke-width: 1; opacity: 0.32; transition: opacity .15s ease; }
+.jn-breed circle { transition: r .15s ease; }
+.jn-name { font-family: var(--font-label); font-size: 10.5px; fill: var(--ink-2); transition: opacity .15s ease; }
+.jn-hit { fill: transparent; }
+.jn-job { cursor: default; outline: none; }
+.jn-job circle { fill: var(--bg-raise); stroke: var(--ink-3); stroke-width: 1.2; transition: stroke .15s ease, opacity .15s ease; }
+.jn-job:focus-visible circle { stroke: var(--gold); stroke-width: 2.5; }
+.jn-job-name { font-family: var(--font-label); font-size: 13px; fill: var(--ink); text-anchor: middle; pointer-events: none; }
+.jn-job-n { font-family: var(--font-display); font-size: 20px; fill: var(--ink-2); text-anchor: middle; pointer-events: none; }
+.jn-focus .jn-links line { opacity: 0.05; }
+.jn-focus .jn-links line.on { opacity: 0.95; stroke-width: 1.6; }
+.jn-focus .jn-name { opacity: 0.3; }
+.jn-focus .jn-breed.on .jn-name { opacity: 1; fill: var(--ink); }
+.jn-focus .jn-breed.on circle { r: 6; }
+.jn-focus .jn-job { opacity: 0.4; }
+.jn-focus .jn-job.on { opacity: 1; }
+.jn-focus .jn-job.on circle { stroke: var(--gold); stroke-width: 2; }
+@media (prefers-reduced-motion: reduce) { .jn-links line, .jn-name, .jn-job circle, .jn-breed circle { transition: none; } }
 .job-nav { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
 .job-arrow { font: inherit; font-size: 1.1rem; line-height: 1; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid var(--rule); background: var(--bg-raise); color: var(--ink); cursor: pointer; }
 .job-arrow:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
