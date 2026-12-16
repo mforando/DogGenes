@@ -203,6 +203,12 @@ Photos are shown as published (scaled and cropped to circles or squares on the s
 | American Kennel Club 2025 rankings (see section 6) | Easy (top 30) and Medium (top 60) breed pools | Facts |
 | Parker et al. 2017 clades and haplotype sharing (section 1) | Harder wrong answers: a breed from the same clade and one from another clade that shares DNA | **CC BY 4.0** |
 
+## 6c. Purpose tab: what each job asks of a dog
+
+| Source | Used for | License |
+|---|---|---|
+| Wikipedia contributors, "[Herding dog](https://en.wikipedia.org/wiki/Herding_dog)", "[Livestock guardian dog](https://en.wikipedia.org/wiki/Livestock_guardian_dog)", "[Sled dog](https://en.wikipedia.org/wiki/Sled_dog)", "[Scent hound](https://en.wikipedia.org/wiki/Scent_hound)", "[Gun dog](https://en.wikipedia.org/wiki/Gun_dog)", "[Terrier](https://en.wikipedia.org/wiki/Terrier)" and "[Companion dog](https://en.wikipedia.org/wiki/Companion_dog)" | The job description under each scene in the Purpose tab's carousel: the work each kind of dog does for people ("The job") and the traits its breeds were selected for ("Requirements"). Text is paraphrased, not copied. | **CC BY-SA 4.0** |
+
 ## 7. Maps
 
 | Source | Used for | License |
@@ -234,7 +240,7 @@ Photos are shown as published (scaled and cropped to circles or squares on the s
 |---|---|---|
 | **CC BY / CC BY-SA (2.0–4.0), CC0, public domain** | Wikimedia Commons breed photos (credits in section 3) | Credit the author and license and link to the file page (done in the credits table). CC BY-SA photos shared in changed form must keep CC BY-SA. |
 | **CC BY 4.0** | Parker et al. 2017 article and its supplementary data (`article.pdf`, `treeFile.pdf`, `haplotypeSharing.xlsx`); Donner et al. 2018; Marchant et al. 2017; Yengo et al. 2022; OMIA content | Free to share and adapt, including commercially, **with credit** to the authors and a note of changes. |
-| **CC BY-SA 4.0** | Breed history and facts in the tooltips (section 6a, quoted text); Wikipedia "Domestication of the dog", "Last Glacial Period", "Last Glacial Maximum", "Bonn–Oberkassel dog", "Paleolithic dog", 12 breed articles, and "Beagle", "Poodle", "American Cocker Spaniel" (years at #1) | Credit, **and share-alike**: adaptations of the article's *text* must use the same license. This site paraphrases facts rather than copying text, and credits the article on the History tab. |
+| **CC BY-SA 4.0** | Breed history and facts in the tooltips (section 6a, quoted text); Wikipedia "Domestication of the dog", "Last Glacial Period", "Last Glacial Maximum", "Bonn–Oberkassel dog", "Paleolithic dog", the seven dog-type articles behind the Purpose tab's job descriptions (section 6c), 12 breed articles, and "Beagle", "Poodle", "American Cocker Spaniel" (years at #1) | Credit, **and share-alike**: adaptations of the article's *text* must use the same license. This site paraphrases facts rather than copying text, and credits the article on the History tab. |
 | **CC0 / public domain** | Dryad dataset; Natural Earth; TidyTuesday AKC ranking compilation; Boyko et al. 2010 | No conditions. |
 | **Facts, cited (no license needed for the facts)** | AKC breed rankings 2021–2025; figures from Parker et al. 2004 and Rosenberg et al. 2002 | Only the numbers are used, with credit; no text or figures are copied from the AKC pages or *Science* articles. |
 | **PNAS open access license** | Brown et al. 2017 | Reuse with attribution under PNAS terms. |

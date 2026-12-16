@@ -112,6 +112,11 @@ const C = {
     url: "/sources/breeds/",
     license: "CC BY-SA 4.0",
   },
+  wikiDogTypes: {
+    text: "Wikipedia: Herding dog; Livestock guardian dog; Sled dog; Scent hound; Gun dog; Terrier; Companion dog (the jobs and requirements under each scene); shortened and paraphrased",
+    url: "https://en.wikipedia.org/wiki/Herding_dog",
+    license: "CC BY-SA 4.0",
+  },
   pudding: { text: "Layout inspired by The Pudding, “Every Outdoor Basketball Court in the U.S.A.” (2024)", url: "https://pudding.cool/2024/09/courts/", license: "© The Pudding; design inspiration only, not openly licensed" },
 } satisfies Record<string, Cite>;
 
@@ -124,7 +129,7 @@ export type CiteKey = keyof typeof CITES;
 const BY_PAGE: Record<string, CiteKey[]> = {
   "/": ["wolfPhoto", "wikiFacts", "wikiDomestication", "wikiGlacial", "wikiBonn", "wikiPaleo", "wikiBreeds", "breedHistories", "parker", "parker2004", "rosenberg", "boyko", "yengo", "dogceo", "commons", "naturalEarth"],
   "/tree": ["parker", "breedHistories", "wikiFacts", "dogceo", "commons", "silhouettes"],
-  "/purpose": ["parker", "breedHistories", "wikiFacts", "dogceo", "commons"],
+  "/purpose": ["parker", "breedHistories", "wikiFacts", "wikiDogTypes", "dogceo", "commons"],
   "/explorer": ["dogceo", "commons", "parker", "breedHistories", "wikiFacts", "pudding"],
   "/health": ["parker", "omia", "wikiFacts", "donner", "brown", "marchant", "karmi", "dogwellnet", "dap", "dogceo", "commons"],
   "/names": ["nyc", "toronto", "wikiFacts", "torontoCensus", "acsAncestry", "monroe", "parker", "dogceo", "commons"],

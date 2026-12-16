@@ -1,13 +1,15 @@
 "use client";
 
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMotionPaused } from "@/lib/motion";
 import { Lv } from "@/lib/readingLevel";
 import { B } from "./Hints";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
-type Scene = { file: string; job: string; alt: string; adult: ReactNode; puppy: ReactNode };
+/** duties: the work dogs of this kind do for people. needs: the traits breeds of this kind were
+ *  selected for (each from the kind's English Wikipedia article, CC BY-SA 4.0). */
+type Scene = { file: string; job: string; alt: string; adult: ReactNode; puppy: ReactNode; duties: string[]; needs: string[] };
 
 /** Seven breeds at seven of the jobs on this page (each breed's job is the one the page gives it). */
 const SCENES: Scene[] = [
@@ -27,6 +29,19 @@ const SCENES: Scene[] = [
         stares at them to move them where the shepherd wants.
       </>
     ),
+    duties: [
+      "Gathering sheep, cattle, goats and even reindeer, and moving them wherever the shepherd wants",
+      "Keeping animals off crops and out of danger (Border Collies have even cleared geese from airports)",
+      "Guarding the herd from wild predators, the first herd dogs’ main job",
+      "Police, military and search-and-rescue work, for the bigger shepherd breeds",
+    ],
+    needs: [
+      "Strength and stamina to run for hours",
+      "A lean, muscular, agile build",
+      "Sharp eyesight and hearing",
+      "Thick paw pads, strong claws and a weatherproof coat",
+      "A hunter’s stalk, softened: steering the stock with a hard stare or a nip at the heels, never harming it",
+    ],
   },
   {
     file: "flock-guardian",
@@ -44,6 +59,20 @@ const SCENES: Scene[] = [
         these big, brave dogs live with the animals and scare wild animals away.
       </>
     ),
+    duties: [
+      "Living with the flock day and night, usually sheep and goats",
+      "Driving off wolves, bears and other predators, by barking first and fighting if it must",
+      "Guarding farms and property",
+      "Newer jobs too, like protecting colonies of penguins from foxes",
+    ],
+    needs: [
+      "Trustworthy with the animals it guards",
+      "Attentive and protective",
+      "A large, strong body (lighter and shorter in hot countries)",
+      "A dense, water-repellent coat",
+      "Independent enough to work without a person nearby",
+      "Bonds with the flock as a young puppy",
+    ],
   },
   {
     file: "sled-dog",
@@ -61,6 +90,21 @@ const SCENES: Scene[] = [
         for hours in the freezing cold.
       </>
     ),
+    duties: [
+      "Hauling people, supplies and mail across snow and ice (Alaska delivered mail by dog sled until 1963)",
+      "Carrying medicine: the 1925 relay that rushed diphtheria serum to Nome",
+      "Polar expeditions and Arctic patrols",
+      "Taking hunters and fishers out on the ice, in Greenland",
+      "Racing and tourist rides today",
+    ],
+    needs: [
+      "Endurance for long days in the cold",
+      "Strength to pull a loaded sled",
+      "A middle size, about 20 to 25 kg, so it doesn’t overheat while pulling",
+      "Tough, webbed feet",
+      "A thick double coat",
+      "Speed too, for racing dogs, which are bred lighter",
+    ],
   },
   {
     file: "scent-hound",
@@ -78,6 +122,18 @@ const SCENES: Scene[] = [
         a person&rsquo;s trail for hours.
       </>
     ),
+    duties: [
+      "Tracking animals for hunters by smell, often as a pack",
+      "Baying, so the hunter can tell when the animal is cornered or up a tree",
+      "Trailing people: bloodhounds are still used to find missing people",
+    ],
+    needs: [
+      "One of the most sensitive noses of any dog",
+      "Long, drooping ears, a big nasal cavity and loose lips",
+      "Endurance more than speed",
+      "A loud voice: they are bred to bark and bay on the trail",
+      "A tail held high on the scent, often white-tipped so hunters can see it",
+    ],
   },
   {
     file: "gun-dog",
@@ -95,6 +151,17 @@ const SCENES: Scene[] = [
         one out, then holds very still to show the hunter where it is.
       </>
     ),
+    duties: [
+      "Finding birds and other game for hunters",
+      "Pointing: freezing to show where a bird is hiding (pointers and setters)",
+      "Flushing game out of cover (spaniels)",
+      "Retrieving shot birds, even from water (retrievers and water dogs)",
+    ],
+    needs: [
+      "Inborn skill at its specialty: pointing, flushing or retrieving",
+      "Steady next to the bang of a gun",
+      "Willing to work closely with a hunter",
+    ],
   },
   {
     file: "terrier",
@@ -112,6 +179,18 @@ const SCENES: Scene[] = [
         terriers are small, brave dogs made to chase pests out of their holes.
       </>
     ),
+    duties: [
+      "Killing rats and other vermin on farms",
+      "Following foxes and badgers underground and driving them out",
+      "Finding and bolting foxes for mounted hunts",
+      "Mostly companions today",
+    ],
+    needs: [
+      "Small, wiry and quick (from about 3 kg up to an Airedale’s 25)",
+      "Game and fearless",
+      "Tenacity and courage (some were crossed with fighting breeds to add more)",
+      "Loyal and affectionate with its owners",
+    ],
   },
   {
     file: "companion",
@@ -129,6 +208,17 @@ const SCENES: Scene[] = [
         are made to keep people company.
       </>
     ),
+    duties: [
+      "Keeping people company: a companion’s main job",
+      "Emotional support",
+      "Watchdogs and palace dogs in the past (Lhasa Apsos, Pekingese and Pugs)",
+    ],
+    needs: [
+      "A small size, for many: easy to keep at home",
+      "A friendly nature",
+      "Looks people loved, like the Pekingese’s lion-like air or the Pug’s wrinkled face",
+      "Often shrunk down from bigger working dogs (the Pomeranian came from a sled-type dog)",
+    ],
   },
 ];
 
@@ -143,44 +233,121 @@ export default function JobScenes() {
   const still = useMotionPaused();
   const [sel, setSel] = useState(0);
   const [drag, setDrag] = useState(0); // px the track has been dragged, while a drag is on
-  const start = useRef<{ x: number; id: number } | null>(null);
+  const root = useRef<HTMLElement>(null);
+  const viewport = useRef<HTMLDivElement>(null);
+  const start = useRef<{ x: number; y: number; t: number; id: number } | null>(null);
   const moved = useRef(false); // a drag just ended: don't treat its pointer-up as a click
   const go = useCallback((i: number) => setSel(Math.max(0, Math.min(SCENES.length - 1, i))), []);
+  const step = useCallback((d: number) => setSel((s) => Math.max(0, Math.min(SCENES.length - 1, s + d))), []);
 
+  // Swipe or drag: the track follows the finger (or mouse) once it has moved sideways more than
+  // up or down; letting go past 50px, or a quick flick, moves one job. A mostly vertical move is
+  // left to the page's scroll, and a cancelled touch just springs back.
   const onDown = (e: React.PointerEvent) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
-    start.current = { x: e.clientX, id: e.pointerId };
+    start.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, id: e.pointerId };
     moved.current = false;
   };
   const onMove = (e: React.PointerEvent) => {
     const st = start.current;
     if (!st || st.id !== e.pointerId) return;
     const dx = e.clientX - st.x;
-    if (!moved.current && Math.abs(dx) > 6) {
+    const dy = e.clientY - st.y;
+    if (!moved.current) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+        start.current = null; // a scroll, not a swipe
+        return;
+      }
+      if (Math.abs(dx) <= 6) return;
       moved.current = true;
       (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     }
-    if (moved.current) setDrag(dx);
+    setDrag(dx);
   };
   const onUp = (e: React.PointerEvent) => {
     const st = start.current;
     start.current = null;
     if (!st || !moved.current) return;
-    const dx = e.clientX - st.x;
     setDrag(0);
-    if (dx < -50) go(sel + 1);
-    else if (dx > 50) go(sel - 1);
-  };
-  const onKey = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowRight") go(sel + 1);
-    else if (e.key === "ArrowLeft") go(sel - 1);
-    else return;
-    e.preventDefault();
+    if (e.type === "pointercancel") return;
+    const dx = e.clientX - st.x;
+    const flick = Math.abs(dx) > 20 && e.timeStamp - st.t < 250;
+    if (dx < -50 || (flick && dx < 0)) step(1);
+    else if (dx > 50 || (flick && dx > 0)) step(-1);
   };
 
+  // Trackpad: a two-finger sideways swipe over the scenes moves one job per gesture (the momentum
+  // that follows is ignored until the wheel goes quiet). Sideways wheel events are kept from the
+  // browser so they don't trigger its back/forward swipe.
+  useEffect(() => {
+    const el = viewport.current;
+    if (!el) return;
+    let acc = 0;
+    let locked = false;
+    let quiet = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || e.ctrlKey) return;
+      e.preventDefault();
+      clearTimeout(quiet);
+      quiet = window.setTimeout(() => {
+        acc = 0;
+        locked = false;
+      }, 180);
+      if (locked) return;
+      acc += e.deltaX;
+      if (Math.abs(acc) > 40) {
+        step(acc > 0 ? 1 : -1);
+        locked = true;
+        acc = 0;
+      }
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("wheel", onWheel);
+      clearTimeout(quiet);
+    };
+  }, [step]);
+
+  // Arrow keys (and Home / End) whenever the carousel is mostly on screen, not only while focus is in
+  // it, unless focus is in a field or another control that uses the arrows itself.
+  useEffect(() => {
+    const el = root.current;
+    if (!el) return;
+    let inView = false;
+    const io = new IntersectionObserver(([en]) => (inView = en.intersectionRatio >= 0.4), { threshold: [0, 0.4, 1] });
+    io.observe(el);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const t = e.target as HTMLElement | null;
+      const inside = !!t && el.contains(t);
+      if (!inside) {
+        if (!inView) return;
+        if (t && t !== document.body && t.closest("input, textarea, select, [contenteditable], [role=slider], [role=tablist], [role=listbox], [role=menu], [role=dialog], [role=radiogroup]")) return;
+      }
+      if (e.key === "ArrowRight") step(1);
+      else if (e.key === "ArrowLeft") step(-1);
+      else if (e.key === "Home") go(0);
+      else if (e.key === "End") go(SCENES.length - 1);
+      else return;
+      e.preventDefault();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      io.disconnect();
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [go, step]);
+
   return (
-    <section className="job-carousel" aria-roledescription="carousel" aria-label="Dogs at work" onKeyDown={onKey}>
+    <section
+      ref={root}
+      className="job-carousel"
+      aria-roledescription="carousel"
+      aria-label="Dogs at work: use the left and right arrow keys or swipe to change the job"
+      tabIndex={0}
+    >
       <div
+        ref={viewport}
         className={`job-viewport${drag ? " dragging" : ""}`}
         onPointerDown={onDown}
         onPointerMove={onMove}
@@ -208,6 +375,10 @@ export default function JobScenes() {
                 }}
                 onFocus={() => !on && go(i)}
               >
+                {/* The job's name, above its scene (the slide's aria-label already names it, so this is hidden from screen readers). */}
+                <p className="job-scene-title" aria-hidden="true">
+                  {s.job}
+                </p>
                 <img
                   className="job-scene-img"
                   src={`${BASE}/purpose/${s.file}.${on && !still ? "gif" : "jpg"}`}
@@ -218,6 +389,20 @@ export default function JobScenes() {
                 />
                 <figcaption>
                   <Lv puppy={s.puppy}>{s.adult}</Lv>
+                  <div className="job-spec">
+                    <p className="job-spec-h">The job</p>
+                    <ul className="job-spec-list">
+                      {s.duties.map((d) => (
+                        <li key={d}>{d}</li>
+                      ))}
+                    </ul>
+                    <p className="job-spec-h">Requirements</p>
+                    <ul className="job-spec-list">
+                      {s.needs.map((d) => (
+                        <li key={d}>{d}</li>
+                      ))}
+                    </ul>
+                  </div>
                 </figcaption>
               </figure>
             );
@@ -225,7 +410,7 @@ export default function JobScenes() {
         </div>
       </div>
       <div className="job-nav">
-        <button type="button" className="job-arrow" onClick={() => go(sel - 1)} disabled={sel === 0} aria-label="Previous job">
+        <button type="button" className="job-arrow" onClick={() => step(-1)} disabled={sel === 0} aria-label="Previous job">
           ←
         </button>
         <div className="job-dots" role="tablist" aria-label="Jobs">
@@ -242,7 +427,7 @@ export default function JobScenes() {
             />
           ))}
         </div>
-        <button type="button" className="job-arrow" onClick={() => go(sel + 1)} disabled={sel === SCENES.length - 1} aria-label="Next job">
+        <button type="button" className="job-arrow" onClick={() => step(1)} disabled={sel === SCENES.length - 1} aria-label="Next job">
           →
         </button>
       </div>

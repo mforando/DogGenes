@@ -409,7 +409,7 @@ body::before {
 .site-nav ul { list-style: none; display: flex; flex-wrap: wrap; gap: 0.4rem 1.4rem; margin: 0; padding: 0; }
 .site-nav a { color: var(--ink-2); text-decoration: none; padding: 0.2rem 0; border-bottom: 1px solid transparent; }
 .site-nav a:hover { color: var(--ink); }
-.site-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--gold); }
+.site-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: #dc3545; }
 .next-inline { font-family: var(--font-label); }
 .next-inline a, .replica a { color: var(--gold); text-decoration: none; border-bottom: 1px solid var(--gold-dim); }
 .hero-circos {
@@ -1609,6 +1609,14 @@ body::before {
 /* The current breed's LilPuppies dog, in the label's gold, before its name. */
 .face-glyph { font-family: "LilPuppies"; font-size: 2.4em; line-height: 1; letter-spacing: 0; text-transform: none; }
 @media (max-width: 760px) { .face-morph { width: 46vw; opacity: 0.4; } .face-name { display: none; } }
+/* Evolution / Family Tree intros on desktop: the heading and intro, the morph (or helix) and the rings
+   all centered on the screen's vertical middle. Equal top and bottom padding keep that middle the
+   screen's (the top padding clears the nav). Phones keep their own layout below. */
+@media (min-width: 901px) and (min-height: 521px) {
+  .hero-tree, .hero-history { align-items: center; padding-bottom: 88px; }
+  .hero-tree .dna-helix, .hero-history .face-morph { top: 50%; }
+  .hero-tree::after, .hero-history::after { top: calc(50% - 40vmax); }
+}
 
 /* ---------- interactive words in the text (components/Hints.tsx) ---------- */
 .hint { cursor: help; border-bottom: 1px dotted var(--gold-dim); text-decoration: none; transition: color .15s ease, border-color .15s ease, background-color .15s ease; outline: none; border-radius: 1px; }
@@ -2155,7 +2163,7 @@ svg [tabindex]:focus-visible { outline: 2px solid var(--gold); outline-offset: 2
 :root[data-theme="light"] .theme-toggle.is-light .tt-glass { stroke: #d06800; }
 :root[data-theme="light"] .theme-toggle.is-light { color: #d06800; }
 /* Links and the active-page underline keep the dark theme's gold rule. */
-:root[data-theme="light"] .site-nav a[aria-current="page"] { border-bottom-color: #e8b74a; }
+:root[data-theme="light"] .site-nav a[aria-current="page"] { border-bottom-color: #dc3545; }
 :root[data-theme="light"] .step.is-active .card { border-color: #e8b74a; }
 
 /* Wide screens (kept last, so it wins over the light theme's card shadow): the hover panel beside the chart is open space, not a card. It takes the
@@ -2504,6 +2512,7 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 /* Purpose tab: the job scenes carousel under the intro (JobScenes.tsx), Flickity-style: the
    selected job centred and moving, its neighbours either side as grey, faded stills. */
 .job-carousel { --cell: clamp(260px, 44vw, 540px); --gap: clamp(14px, 2.4vw, 32px); margin: -0.5rem 0 3rem; outline: none; }
+.job-carousel:focus-visible { outline: 2px solid var(--gold); outline-offset: 6px; border-radius: 4px; }
 .job-viewport { overflow: hidden; overflow: clip; overflow-clip-margin: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .job-viewport.dragging { cursor: grabbing; }
 .job-track { display: flex; width: 100%; gap: var(--gap); transform: translateX(calc(50% - var(--cell) / 2 - var(--sel) * (var(--cell) + var(--gap)) + var(--drag))); transition: transform .45s cubic-bezier(.2, .7, .2, 1); }
@@ -2514,6 +2523,14 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 .job-scene-img { transition: filter .35s ease; pointer-events: none; }
 .job-scene figcaption { font-family: var(--font-label); font-size: 0.92rem; line-height: 1.5; color: var(--ink-2); margin-top: 0.4rem; }
 .job-scene figcaption strong { color: var(--ink); font-weight: 600; }
+.job-scene-title { margin: 0 0 0.6rem; font-family: var(--font-display); font-weight: 500; font-size: clamp(1.4rem, 1.1rem + 1vw, 2rem); line-height: 1.1; color: #dc9bff; text-align: center; }
+/* Each job's description: what the dogs do for people, then the traits the breeds were selected for. */
+.job-spec { margin-top: 0.9rem; padding-top: 0.8rem; border-top: 1px solid var(--rule); }
+.job-spec-h { margin: 0 0 0.35rem; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); }
+.job-spec-list { list-style: none; margin: 0 0 0.9rem; padding: 0; display: grid; gap: 0.3rem; }
+.job-spec-list:last-child { margin-bottom: 0; }
+.job-spec-list li { position: relative; padding-left: 1rem; }
+.job-spec-list li::before { content: ""; position: absolute; left: 0; top: 0.72em; width: 0.45rem; height: 1px; background: var(--gold); }
 .job-nav { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
 .job-arrow { font: inherit; font-size: 1.1rem; line-height: 1; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 1px solid var(--rule); background: var(--bg-raise); color: var(--ink); cursor: pointer; }
 .job-arrow:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); }
