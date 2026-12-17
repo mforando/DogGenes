@@ -2,4 +2,4 @@
 :HL["/DogGenes/_next/static/chunks/0faapk4hvnbvb.css","style"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
-0:{"b":"A5y_QDmr0K5SzYrtoVY8v","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
+0:{"b":"P7GPl4UCKOWqXaHw1rWZ0","t":{"t":{"s":"","h":80,"c":"$Q1"}}}

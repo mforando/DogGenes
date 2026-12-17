@@ -14,7 +14,10 @@ const loadExplorer = () => (explorer ??= import("@/lib/explorer"));
 export default function BreedGallery({ code, name, fallback }: { code: string; name: string; fallback?: string }) {
   const [urls, setUrls] = useState<string[]>(fallback ? [fallback] : []);
   const [i, setI] = useState(0);
-  const [loaded, setLoaded] = useState(false);
+  // The photo that has finished loading (it fades in once the one showing is loaded). Kept by
+  // address, not as a flag reset on every change: a photo already loaded, or loaded from the cache
+  // before the page woke up, would otherwise stay hidden until the reader moved to another one.
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -35,8 +38,6 @@ export default function BreedGallery({ code, name, fallback }: { code: string; n
     };
   }, [code, fallback]);
 
-  useEffect(() => setLoaded(false), [i, urls]);
-
   const n = urls.length;
   const go = (d: number) => setI((x) => (x + d + n) % n);
 
@@ -54,15 +55,20 @@ export default function BreedGallery({ code, name, fallback }: { code: string; n
   }, [n]);
 
   if (!n) return null;
+  const src = urls[i];
+  const loaded = loadedSrc === src;
   return (
     <div className="bg-gallery">
       <div className={`bg-frame${loaded ? " loaded" : ""}`}>
         <img
-          key={urls[i]}
-          src={urls[i]}
+          key={src}
+          src={src}
           alt={`${name}, photo ${i + 1} of ${n}`}
           referrerPolicy="no-referrer"
-          onLoad={() => setLoaded(true)}
+          ref={(img) => {
+            if (img?.complete && img.naturalWidth) setLoadedSrc(src);
+          }}
+          onLoad={() => setLoadedSrc(src)}
         />
         {n > 1 && (
           <>
