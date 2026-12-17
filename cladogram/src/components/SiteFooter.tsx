@@ -6,6 +6,8 @@ import { CITES, pageCiteKeys } from "@/lib/citations";
 
 const SOURCES_URL = "https://github.com/mforando/DogGenes/blob/main/SOURCES.md";
 const LINKEDIN = "https://www.linkedin.com/in/mforando/";
+/** The Donate button and page are hidden for now. To bring them back: set this to true and rename app/_donate to app/donate. */
+const SHOW_DONATE = false;
 
 export default function SiteFooter() {
   const keys = pageCiteKeys(usePathname() ?? "/");
@@ -37,13 +39,15 @@ export default function SiteFooter() {
         </p>
       </div>
       <div className="sf-give">
-        <p className="sf-h">Like this project?</p>
+        <p className="sf-h">{SHOW_DONATE ? "Like this project?" : "Work in progress"}</p>
+        {SHOW_DONATE && (
         <Link className="sf-linkedin sf-donate" href="/donate/">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
             <path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
           </svg>
           Donate
         </Link>
+        )}
         <Link className="sf-linkedin sf-scrap" href="/scrap/">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
             <path d="M6 3.5h8.5l3.5 3.5v13.5H6z M14.5 3.5V7H18 M9 11.5h6 M9 15h6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />

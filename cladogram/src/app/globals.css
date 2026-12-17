@@ -1325,7 +1325,7 @@ body::before {
 .sf-all { font-size: 0.8rem; color: var(--ink-3); margin: 1rem 0 0; }
 .sf-all a { color: var(--gold); }
 .sf-me, .sf-give { text-align: right; } /* the Donate column sits left of the credit */
-.sf-scrap { margin-left: 0.5rem; } /* a gap from the Donate button beside it */
+.sf-donate + .sf-scrap { margin-left: 0.5rem; } /* a gap from the Donate button beside it */
 .sf-me { min-width: 12rem; }
 .sf-linkedin {
   display: inline-flex; align-items: center; gap: 0.55rem; text-decoration: none; color: var(--ink);

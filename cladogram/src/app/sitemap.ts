@@ -20,7 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ["/game/", 0.6],
     ["/breeds/", 0.8],
     ["/about/", 0.4],
-    ["/donate/", 0.3],
+    // ["/donate/", 0.3], // hidden for now: the page lives in app/_donate
   ];
   return [
     ...pages.map(([p, priority]) => ({ url: abs(p), lastModified: now, changeFrequency: "monthly" as const, priority })),
