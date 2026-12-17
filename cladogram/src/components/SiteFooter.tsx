@@ -44,6 +44,12 @@ export default function SiteFooter() {
           </svg>
           Donate
         </Link>
+        <Link className="sf-linkedin sf-scrap" href="/scrap/">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden>
+            <path d="M6 3.5h8.5l3.5 3.5v13.5H6z M14.5 3.5V7H18 M9 11.5h6 M9 15h6" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
+          </svg>
+          Scrap
+        </Link>
       </div>
       <div className="sf-me">
         <p className="sf-h">Made by Mason Forando</p>

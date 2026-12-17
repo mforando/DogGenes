@@ -14,7 +14,6 @@ import { VARIANT_LEVELS, VARIANTS, candidates, familiesOf, type Variant } from "
 import { Lv, useReadingLevel, type ReadingLevel } from "@/lib/readingLevel";
 import type { View } from "@/lib/steps";
 import { B, Term } from "./Hints";
-import SelectionExplainer from "./SelectionExplainer";
 
 const nameOf = (c: string) => data.breeds[c]?.name ?? c;
 const noop = () => {};
@@ -170,37 +169,6 @@ export default function HealthPage() {
           </ol>
         </section>
 
-        <section className="pairs-section hl-breeding" id="breeding" aria-labelledby="breeding-h">
-          <h2 id="breeding-h">How breeding spreads a hidden disease</h2>
-          <p className="pairs-lede">
-            <Lv
-              puppy={
-                <>
-                  For most of their history, dogs changed the way wild animals do: the world decided
-                  which pups grew up and had puppies. Breeds were made by <strong>people picking which
-                  dogs got to have puppies</strong>, choosing for one look. Try it yourself, and watch
-                  what happens to a hidden disease:
-                </>
-              }
-              pro={
-                <>
-                  Breeds were produced by a different regime from the one that shaped dogs for most of
-                  their history: strong artificial selection on a few traits, small founder groups,
-                  closed studbooks and heavy use of popular sires, which spreads one male&rsquo;s genes
-                  through a breed and reduces its genetic diversity. The simulation contrasts the two
-                  regimes, including the hitchhiking of a recessive disease variant:
-                </>
-              }
-            >
-              For most of their history, dogs changed the way wild animals do. Breeds were made by a
-              different process: <strong>people choosing which dogs had puppies</strong>, selecting for a
-              few traits and then closing the studbooks. That leaves a distinct mark in their{" "}
-              <Term id="dna">DNA</Term>, and lets a hidden disease spread. The simulation below shows the
-              difference.
-            </Lv>
-          </p>
-          <SelectionExplainer />
-        </section>
 
         <section className="pairs-section" aria-labelledby="case-h">
           <h2 id="case-h">The study&rsquo;s detective work</h2>

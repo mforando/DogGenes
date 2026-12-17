@@ -240,7 +240,7 @@ export const HISTORY_STEPS: Step[] = [
           and by a different process. For most of their history, dogs changed the way wild
           animals do. Breeds were made by <strong>people choosing which dogs had puppies</strong>, selecting for a
           few traits and then closing the studbooks. That leaves a distinct mark in their <Term id="dna">DNA</Term>, and
-          in their health: the <Link href="/health/#breeding">Health</Link> tab simulates the difference.
+          in their health: the <Link href="/breeding/">Breeding</Link> tab simulates the difference.
         </p>
       </>
     ),

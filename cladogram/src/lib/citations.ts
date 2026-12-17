@@ -133,6 +133,16 @@ const C = {
     url: "https://github.com/mforando/DogGenes/blob/main/SOURCES.md#6d-breeding-tab-how-a-breed-is-made",
     license: "non-commercial research & education; not Creative Commons",
   },
+  fciNewBreed: {
+    text: "FCI Internal Rules, Enclosure 5: FCI procedure for the international recognition of a new breed (provisional and definitive), as amended by the FCI General Assembly, 2019; requirements paraphrased",
+    url: "https://www.fci.be/medias/FCI-REG-ROI-PNR-ANN-005-en-17065.pdf",
+    license: "© FCI; facts paraphrased, not Creative Commons",
+  },
+  petcoSiblings: {
+    text: "Petco Pet Education, vet Q&A: \"My dog had puppies with her brother. Will they have health issues?\" (intact littermates can mate; keep them apart while the female is in heat, or spay or neuter); paraphrased",
+    url: "https://www.petco.com/pet-education/dog/vet-qa/dog-inbreeding-puppies-health-issues",
+    license: "© Petco; fact paraphrased, not Creative Commons",
+  },
   breedingSim: {
     text: "The breeding simulation (DNA blocks, disease gene, pedigrees and COI) is this site's own simplified model, not real dog DNA",
     url: "https://github.com/mforando/DogGenes/blob/main/cladogram/src/lib/breeding.ts",
@@ -152,14 +162,14 @@ const BY_PAGE: Record<string, CiteKey[]> = {
   "/tree": ["parker", "breedHistories", "wikiFacts", "dogceo", "commons", "silhouettes"],
   "/purpose": ["parker", "breedHistories", "wikiFacts", "wikiDogTypes", "dogceo", "commons"],
   "/explorer": ["dogceo", "commons", "parker", "breedHistories", "wikiFacts", "pudding"],
-  "/purpose_old": ["parker", "breedHistories", "wikiFacts", "dogceo", "commons"],
   "/health": ["parker", "omia", "wikiFacts", "donner", "brown", "marchant", "karmi", "dogwellnet", "dap", "dogceo", "commons"],
   "/names": ["nyc", "toronto", "wikiFacts", "torontoCensus", "acsAncestry", "monroe", "parker", "dogceo", "commons"],
   "/game": ["dogceo", "stanfordDogs", "resnet", "akc"],
   "/sources/breeds": ["wikiFacts"],
   "/about": [],
   "/donate": [],
-  "/breeding": ["wikiCOI", "wikiInbreeding", "wikiDoodle", "breedingGlyphs", "breedingSim"],
+  "/scrap": [],
+  "/breeding": ["wikiCOI", "wikiInbreeding", "wikiDoodle", "fciNewBreed", "petcoSiblings", "breedingGlyphs", "breedingSim"],
   "/popularity": ["akc", "tidytuesday", "wikiFacts", "wikiTopBreeds", "parker", "dogceo", "commons"],
 };
 

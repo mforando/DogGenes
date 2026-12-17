@@ -5,7 +5,7 @@ import { SiteNav, useActiveStep } from "./shared";
 import { SUMMARIES, type PurposeId } from "@/lib/purpose";
 import { jobPage } from "@/lib/jobPages";
 import { Lv } from "@/lib/readingLevel";
-import { Term } from "./Hints";
+import { HintProvider, Term } from "./Hints";
 import { JobStep, SCENES } from "./JobScenes";
 import JobNetwork from "./JobNetwork";
 import PawPrint from "./PawPrint";
@@ -28,6 +28,8 @@ export default function PurposePage() {
   return (
     <>
       <SiteNav />
+      {/* One provider for the page, so the breed icons in each job's card open the same breed card as elsewhere. */}
+      <HintProvider>
       <main className="scrolly job-scrolly">
         <div className="figure">
           <p className="sr-only" aria-live="polite" aria-atomic="true">
@@ -46,6 +48,7 @@ export default function PurposePage() {
           <ExploreStep i={last} active={active === last} stepRef={stepRef} />
         </div>
       </main>
+      </HintProvider>
     </>
   );
 }

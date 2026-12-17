@@ -10,7 +10,7 @@ import { Term } from "./Hints";
 import MotionToggle from "./MotionToggle";
 import { BeeIcon, BirdIcon, Flying } from "./BirdsAndBees";
 import { useMotionPaused } from "@/lib/motion";
-import { BREEDS, breed, carrier, passedLine, rerunPopulations, scenario, sick, wrightPaths, type Dog, type Pedigree, type Way } from "@/lib/breeding";
+import { BREEDS, breed, carrier, founderOf, foundersLeft, kinship, rerunPopulations, rng, scenario, sick, wrightPaths, type Dog, type Pedigree, type Way } from "@/lib/breeding";
 
 const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 
@@ -18,36 +18,27 @@ const BASE = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
  * The Breeding tab: how a puppy mixes its parents, and how the way a breed is founded decides how
  * often a hidden disease turns up. A scroller: on the right, pinned, a crowd of LilPuppies dogs
  * packed by a force simulation (each dog painted in four stripes, one per DNA block, in its
- * founding family lines' colours and patterns), and family trees whose lines carry the parents' colours
+ * founders' colours and patterns, each breed on its own d3 colour scale), and family trees whose lines carry the parents' colours
  * down to the puppies. Sick dogs (two copies of the disease gene) are circled in red, carriers in dotted white.
  */
 
 const W = 1000;
 const H = 800;
 /**
- * The six founding family lines in two hues, one per breed (gold for Golden Retrievers, blue for
- * Poodles), each family a lighter, middle or darker tier of its breed's hue.
+ * Each breed has its own sequential d3 colour scale (Golden Retrievers RdPu, Poodles YlGnBu), and
+ * every founding dog its own colour along it (kept away from the palest and darkest ends, so dogs
+ * show on both the dark and the light page) plus one of six marks.
  */
-const BREED_HUE: Record<string, string> = { "Golden Retriever": "var(--clade-Mediterranean)", Poodle: "var(--clade-NewWorld)" };
-const TIER = ["", "white 38%", "black 42%"];
-/** Family 1 (the dogs crossed in the first steps) keeps the breed's own hue; family 2 is lighter, family 3 darker. */
-const LINE_TIER = BREEDS.map((b) => Number(b.name.slice(-1)) - 1);
-/** A colour mixed toward white or black in OKLab ("white 38%"), or as is (""). */
-function shadeOf(c: string, mix: string) {
-  return mix ? `color-mix(in oklab, ${c}, ${mix})` : c;
-}
-const LINE_COLORS = BREEDS.map((b, i) => shadeOf(BREED_HUE[b.breed], TIER[LINE_TIER[i]]));
+const BREED_SCALE: Record<string, (t: number) => string> = { "Golden Retriever": d3.interpolateRdPu, Poodle: d3.interpolateYlGnBu };
+const T0 = 0.15, T1 = 0.95;
+const breedColor = (breed: string, u: number) => BREED_SCALE[breed](T0 + u * (T1 - T0));
 const LINE_NAMES = BREEDS.map((b) => b.name);
 const BREED_NAMES = BREEDS.map((b) => b.breed);
 const MARKS = ["solid", "dots", "stripes", "checks", "bars", "hatch"] as const;
-/** Each dog's own variety: every stripe keeps its family's colour, a touch lighter, as is or a touch darker, with one of the six marks. */
-const SHADES = ["white 16%", "", "black 18%"];
-/** The k-th founder of a family: a mark for each of the first six, then the next shade, so all 16 differ. */
-const variantOf = (k: number): [number, number] => [Math.floor(k / MARKS.length) % SHADES.length, k % MARKS.length];
 
-type Step = 0 | 1 | 2 | 3 | 4 | 5;
-const STEPS = 6;
-const LABELS = ["Two breeds, crossed on purpose", "A puppy is a mix of its parents", "The coefficient of inbreeding", "Many families, no close relatives", "The popular sire effect", "Sixty dogs, ten generations"];
+type Step = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+const STEPS = 7;
+const LABELS = ["Two breeds, crossed on purpose", "A puppy is a mix of its parents", "The coefficient of inbreeding", "Many families, no close relatives", "The popular sire effect", "Sixty dogs, ten generations", "Recognising a new breed"];
 /** A COI as a percentage: exact values (6.25%) for single dogs, one decimal for averages. */
 const pct = (x: number) => `${parseFloat((x * 100).toFixed(2))}%`;
 /** Step 0 and 1's planned cross: two breeds (indexes into BREEDS), like a Golden Retriever and a Poodle making a Goldendoodle. */
@@ -56,7 +47,7 @@ const avgPct = (xs: Dog[]) => `${parseFloat(((100 * xs.reduce((a, d) => a + d.co
 
 /** The first popular sire's reach in a tree's last generation: descendants, and his average share of their DNA. */
 function sireStats(t: Pedigree) {
-  const sire = t.gens[0][0];
+  const sire = t.gens[0].find((d) => t.sires.has(d.id))!;
   const share = (d: Dog): number => (d === sire ? 1 : d.momD && d.dadD ? 0.5 * (share(d.momD) + share(d.dadD)) : 0);
   const last = t.gens[t.gens.length - 1];
   return {
@@ -85,12 +76,17 @@ export default function BreedingStory() {
     popRisky: pop.risky.filter(sick).length,
     popN: pop.careful.length,
     // Coefficients of inbreeding (COI) of the trees' last generation and the scaled-up runs.
-    carefulCoiMax: pct(Math.max(...sc.tree.careful.gens[3].map((d) => d.coi))),
+    // The careful tree's highest COI apart from the accidental littermate litter, and that litter's COI.
+    carefulCoiMax: pct(Math.max(...sc.tree.careful.gens[3].filter((d) => !sc.tree.careful.accidentPups.has(d.id)).map((d) => d.coi))),
+    accidentCoi: pct(sc.tree.careful.gens[3].find((d) => sc.tree.careful.accidentPups.has(d.id))?.coi ?? 0),
     riskyCoiAvg: avgPct(sc.tree.risky.gens[3]),
     riskyCoiMax: pct(Math.max(...sc.tree.risky.gens[3].map((d) => d.coi))),
     // The popular sire effect: how many of the risky tree's last puppies descend from the first
     // popular sire, and the average share of their DNA that is his.
     ...sireStats(sc.tree.risky),
+    // Diversity: how many of the 8 founders' DNA is left in each tree's last generation.
+    carefulFounders: foundersLeft(sc.tree.careful.gens[3]),
+    riskyFounders: foundersLeft(sc.tree.risky.gens[3]),
     popCoiCareful: avgPct(pop.careful),
     popCoiRisky: avgPct(pop.risky),
   };
@@ -162,22 +158,7 @@ export default function BreedingStory() {
           </p>
           <div className="figure-stage br-stage">
             <BreedingFigure step={active as Step} api={api} pop={pop} />
-            <ul className={`br-legend${active === 2 ? " is-off" : ""}`} aria-label="Key" aria-hidden={active === 2 || undefined}>
-              {CROSS.map((c) => {
-                const lines = BREEDS.map((_, i) => i).filter((i) => BREEDS[i].breed === BREEDS[c].breed).sort((a, b) => (a === c ? -1 : b === c ? 1 : 0));
-                return (
-                  <li key={c}>
-                    {lines.map((i) => (
-                      <svg key={i} viewBox="0 0 24 24" aria-hidden>
-                        <text x="12" y="12" className="br-key-dog" style={{ fill: `url(#br-line${i})` }}>
-                          {BREEDS[i].glyph}
-                        </text>
-                      </svg>
-                    ))}
-                    {BREEDS[c].breed} families
-                  </li>
-                );
-              })}
+            <ul className={`br-legend${active === 2 || active === 6 ? " is-off" : ""}`} aria-label="Key" aria-hidden={active === 2 || active === 6 || undefined}>
               <li className="br-key-sick">
                 <span className="br-key-ring" aria-hidden /> Sick: two copies of the disease gene
               </li>
@@ -191,13 +172,13 @@ export default function BreedingStory() {
         <div className="steps">
           <BrStep i={0} active={active === 0} stepRef={stepRef} kicker="Meet the dogs" title={LABELS[0]}>
             <Lv
-              puppy={<>Some mixed dogs are made on purpose. A <strong>Goldendoodle</strong> is a Golden Retriever crossed with a Poodle. Here are {counts.pair} dogs from two breeds: the {counts.breedA} and the {counts.breedB}. Each breed has its own shape and colour, but no two dogs in a breed are the same, so each one has its own shade and pattern. {counts.carriers0} of them secretly carry <strong>one copy</strong> of a disease gene. One copy is fine. A dog only gets sick with <strong>two copies</strong>, one from mom and one from dad. Sick dogs get a red circle around them, and carriers a dotted white one (in real life you can&rsquo;t see them).</>}
-              pro={<>A designer cross such as the Goldendoodle (Golden Retriever × Poodle) deliberately mates two breeds. Here, {counts.pair} founders from two breeds, the {counts.breedA} and the {counts.breedB}, each a silhouette and a hue; the shade and pattern of each dog stand for the genetic variation within its breed. {counts.carriers0} are heterozygous carriers of a recessive disease allele; carriers are phenotypically normal, so selection can&rsquo;t see them. Affected (homozygous) dogs are circled in red, carriers in dotted white, which breeders can only see with a DNA test.</>}
+              puppy={<>Some mixed dogs are made on purpose. A <strong>Goldendoodle</strong> is a Golden Retriever crossed with a Poodle. Here are {counts.pair} dogs from two breeds: the {counts.breedA} and the {counts.breedB}. Each breed has its own shape and its own range of colours, from light to dark, and no two dogs in a breed are the same, so each one has its own colour and pattern. {counts.carriers0} of them secretly carry <strong>one copy</strong> of a disease gene. One copy is fine. A dog only gets sick with <strong>two copies</strong>, one from mom and one from dad. Sick dogs get a red circle around them, and carriers a dotted white one (in real life you can&rsquo;t see them).</>}
+              pro={<>A designer cross such as the Goldendoodle (Golden Retriever × Poodle) deliberately mates two breeds. Here, {counts.pair} founders from two breeds, the {counts.breedA} and the {counts.breedB}, each a silhouette and a sequential colour scale (RdPu and YlGnBu); each dog's position on its scale and its pattern stand for the genetic variation within its breed. {counts.carriers0} are heterozygous carriers of a recessive disease allele; carriers are phenotypically normal, so selection can&rsquo;t see them. Affected (homozygous) dogs are circled in red, carriers in dotted white, which breeders can only see with a DNA test.</>}
             >
               Some mixes are made on purpose: a <strong>Goldendoodle</strong> is a Golden Retriever crossed
               with a Poodle. Here are {counts.pair} dogs from two breeds, the {counts.breedA} and
-              the {counts.breedB}, each with its own shape and colour. Within a breed, every dog has a
-              different shade and pattern: no two are genetically the same. {counts.carriers0} of them
+              the {counts.breedB}, each with its own shape and its own range of colours. Within a breed,
+              every dog has a different colour and pattern: no two are genetically the same. {counts.carriers0} of them
               carry <strong>one copy</strong> of a hidden disease gene. One copy does no harm, so nobody can
               tell. A dog only gets sick with <strong>two copies</strong>, one from each parent. Sick dogs
               are circled in red. Carriers get a dotted white circle here, though in real life only a DNA
@@ -239,28 +220,35 @@ export default function BreedingStory() {
 
           <BrStep i={3} active={active === 3} stepRef={stepRef} kicker="Making a breed, carefully" title={LABELS[3]}>
             <Lv
-              puppy={<>Good breeders start with dogs from <strong>lots of unrelated families</strong>, use lots of different dads, and never let close relatives have puppies. Watch the colours flow down the family tree. Two of the first dogs carry the disease gene, but after three generations {counts.careful === 0 ? "no puppy is" : `${counts.careful} puppies are`} sick. The number in each puppy&rsquo;s circle is its <strong>COI</strong>, its inbreeding score: here, no more than {counts.carefulCoiMax}.</>}
-              pro={<>Eight founders from all six families of both breeds, and each pairing is the least related one available (minimizing kinship). Two founders are carriers. With many sires and no close matings, two copies of the allele rarely meet: {counts.careful} affected in generation 3, and no inbreeding coefficient (COI, shown in each puppy&rsquo;s circle, computed back to the founders) above {counts.carefulCoiMax}.</>}
+              puppy={<>Good breeders start with dogs from <strong>lots of unrelated families</strong>, use lots of different dads, and never let close relatives have puppies. Watch the colours flow down the family tree. Two of the first dogs carry the disease gene, but after three generations {counts.careful === 0 ? "no puppy is" : `${counts.careful} puppies are`} sick, and the bottom row still has DNA from <strong>{counts.carefulFounders} of the 8 first dogs</strong>: you can see all their colours in its slices. The number in each puppy&rsquo;s circle is its <strong>COI</strong>, its inbreeding score: no more than {counts.carefulCoiMax}, except for one litter. Dogs follow their instincts, not family trees: if brothers and sisters aren&rsquo;t spayed or neutered, or kept apart once they grow up, they can have puppies together. That happened here, and their puppies&rsquo; COI is <strong>{counts.accidentCoi}</strong>.</>}
+              pro={<>Eight founders from all six families of both breeds, and each pairing is the least related one available (minimizing kinship). Two founders are carriers. With many sires and no close matings, two copies of the allele rarely meet: {counts.careful} affected in generation 3, DNA from {counts.carefulFounders} of the 8 founders still present (each slice is coloured by the founder it descends from), and no inbreeding coefficient (COI, shown in each puppy&rsquo;s circle, computed back to the founders) above {counts.carefulCoiMax}, with one exception. Dogs show no avoidance of mating with relatives, so intact littermates housed together, and not separated when the female is in heat, can breed: here one generation-2 brother and sister did, and their litter&rsquo;s <em>F</em> is {counts.accidentCoi}, that of a full-sib mating.</>}
             >
               Careful breeders start from founders from <strong>many unrelated families</strong>, spread litters
               across different fathers, and avoid mating close relatives. Watch the colours flow down the
               family tree as each puppy inherits from both parents above it. Two founders carry the disease
               gene, yet after three generations {counts.careful === 0 ? "no puppy is" : `${counts.careful} of 8 puppies are`} sick.
+              Each slice of a puppy keeps the colour of the founder that piece of DNA came from, and the last
+              generation still carries DNA from <strong>{counts.carefulFounders} of the 8 founders</strong>.
               Each puppy&rsquo;s <strong>COI</strong> (its coefficient of inbreeding, explained above) is
-              written in its circle: none is higher than {counts.carefulCoiMax}.
+              written in its circle: none is higher than {counts.carefulCoiMax}, except one litter. Dogs act on
+              instinct, not pedigrees: brothers and sisters that aren&rsquo;t spayed or neutered, or separated
+              once they&rsquo;re grown, can mate. Here one pair of littermates did, and their puppies&rsquo; COI
+              is <strong>{counts.accidentCoi}</strong>, the score for full siblings.
             </Lv>
           </BrStep>
 
           <BrStep i={4} active={active === 4} stepRef={stepRef} kicker="Making a breed, the risky way" title={LABELS[4]}>
             <Lv
-              puppy={<>When everyone wants puppies from the same handsome dad, he ends up with far more puppies than any other dog. That&rsquo;s called the <strong>popular sire effect</strong>. Here the breed starts with just two families, and the popular dad secretly carries the disease gene. He has three of the four litters, then his son takes over. Other dads hardly get a turn. By the bottom row, {counts.sireDesc} of the 8 puppies are his great-grandchildren, and about {counts.sireShare} of their DNA comes from him. Brothers and sisters end up having puppies together, the two hidden copies meet, and {counts.risky} of the 8 puppies are sick. Their COI scores average {counts.riskyCoiAvg}.</>}
-              pro={<>The <strong>popular sire effect</strong>: when one male is used far more than others, often for his looks, his genome is over-represented in the next generations, including any deleterious recessive alleles he carries, and the exclusion of other males cuts genetic diversity (effective population size falls). Here: founders from two families, the same two carriers, and a popular sire (unknowingly a carrier) who sires three of four litters, succeeded by his son. In generation 3, {counts.sireDesc} of 8 descend from him, and his expected genetic contribution averages {counts.sireShare}. Half-sib matings raise homozygosity: {counts.risky} of 8 affected, {counts.riskyCarriers} more carriers, mean <em>F</em> {counts.riskyCoiAvg} (maximum {counts.riskyCoiMax}).</>}
+              puppy={<>When everyone wants puppies from the same handsome dad, he ends up with far more puppies than any other dog. That&rsquo;s called the <strong>popular sire effect</strong>. Here the breed starts with the <strong>same eight dogs</strong> as before, but one dad, who secretly carries the disease gene, becomes the popular one. He has three of the four litters, then his son takes over. Other dads hardly get a turn, so their colours fade out: the bottom row has DNA from just <strong>{counts.riskyFounders} of the 8 first dogs</strong>. By the bottom row, {counts.sireDesc} of the 8 puppies are his great-grandchildren, and about {counts.sireShare} of their DNA comes from him. Brothers and sisters end up having puppies together, the two hidden copies meet, and {counts.risky} of the 8 puppies are sick. Their COI scores average {counts.riskyCoiAvg}.</>}
+              pro={<>The <strong>popular sire effect</strong>: when one male is used far more than others, often for his looks, his genome is over-represented in the next generations, including any deleterious recessive alleles he carries, and the exclusion of other males cuts genetic diversity (effective population size falls). Here: the same eight founders and two carriers as the careful breed, but a popular sire (unknowingly a carrier) sires three of four litters, succeeded by his son. Founder representation collapses: DNA from {counts.riskyFounders} of 8 founders remains in generation 3, against {counts.carefulFounders} of 8 the careful way. In generation 3, {counts.sireDesc} of 8 descend from him, and his expected genetic contribution averages {counts.sireShare}. Half-sib matings raise homozygosity: {counts.risky} of 8 affected, {counts.riskyCarriers} more carriers, mean <em>F</em> {counts.riskyCoiAvg} (maximum {counts.riskyCoiMax}).</>}
             >
               When one male is bred far more than any other, often because breeders all want his look, his
               genes flood the breed, hidden faults included. This is the <strong>popular
               sire effect</strong>. Other males are left out, so the breed loses diversity. Here the breed starts
-              from just two families, with the same two carriers, and the popular sire is one of them without
-              anyone knowing. He fathers three of the four litters, then his son takes over and does the same.
+              from the <strong>same eight founders</strong>, colours and all, and the popular sire is one of
+              the two carriers, without anyone knowing. He fathers three of the four litters, then his son
+              takes over and does the same. Watch the other founders&rsquo; colours drop out: the last
+              generation carries DNA from just <strong>{counts.riskyFounders} of the 8 founders</strong>, against {counts.carefulFounders} the careful way.
               By the last generation, {counts.sireDesc} of the 8 puppies descend from him, and on average
               about {counts.sireShare} of each one&rsquo;s DNA is his. Half-brothers and half-sisters end up
               mating, the hidden copies meet, and <strong>{counts.risky} of the 8 puppies are sick</strong>. {counts.riskyCarriers} more
@@ -280,6 +268,25 @@ export default function BreedingStory() {
               families and a popular sire: <strong>{counts.popRisky} sick</strong>, average COI {counts.popCoiRisky}. That&rsquo;s why careful breeders spread litters across many
               fathers, run pedigree analyses, and test breeding dogs for known disease genes. More on
               the <Link href="/health/">Health</Link> tab.
+            </Lv>
+          </BrStep>
+
+          <BrStep i={6} active={active === 6} stepRef={stepRef} kicker="The rules" title={LABELS[6]}>
+            <Lv
+              puppy={<>Some dog clubs have strict rules before they will call a new kind of dog a breed. The biggest international one, the <strong>FCI</strong>, wants at least <strong>8 families</strong> of the new dogs, each with at least 2 dads and 6 moms, and none of the families can share a grandparent or great-grandparent. That&rsquo;s the careful way from before, written into the rules! The dogs need about 15 years with a national kennel club first, a DNA test, health and behaviour checks, and a visit where experts look at 60 or more of them. Then the breed gets a 10-year trial before it&rsquo;s fully accepted. And a new breed can&rsquo;t just be two FCI breeds crossed together, so a first-cross Goldendoodle wouldn&rsquo;t count.</>}
+              pro={<>Some registries set explicit genetic-diversity thresholds. Under the FCI&rsquo;s procedure for provisional international recognition (Internal Rules, Enclosure 5, amended 2019), the population must comprise at least <strong>eight family groups</strong>, each of at least two males and six females from two litters, born over five years, with <strong>no common ancestors through three generations</strong>; alternatively, a pedigree-based estimate of <strong>effective population size</strong> (<em>N</em>e), where 50 to 100 is considered the minimum for short-term reproductive fitness and recognition is not recommended below 50. Further conditions: at least 15 years of registration with a national kennel club, a DNA test of breed genuineness, health and behaviour evaluations, a provisional standard, and an on-site assessment of at least 60 dogs. A new breed cannot be a direct cross of two FCI-recognized breeds. Provisional status lasts at least ten years, during which genetic variability is to be maintained; definitive recognition requires at least five generations.</>}
+            >
+              Some kennel organizations set strict standards before a new breed is recognized. The
+              FCI (Fédération Cynologique Internationale) asks for a population of at least <strong>eight
+              family groups</strong>, each with at least two males and six females from two litters, born over
+              five years, with <strong>no ancestors in common for three generations</strong>: the careful
+              founding from earlier, written into the rules. It can accept a pedigree estimate of
+              the breed&rsquo;s <strong>effective population size</strong> instead, and does not recommend
+              recognition below 50. The breed also needs at least 15 years of registration with a national
+              kennel club, a DNA test, health and behaviour evaluations, a provisional standard, and an
+              on-site look at 60 or more dogs. It can&rsquo;t be a direct cross of two FCI breeds, so a
+              first-cross Goldendoodle wouldn&rsquo;t qualify. Provisional recognition then lasts at least ten
+              years, with genetic variability to be maintained, and full recognition needs at least five generations.
             </Lv>
           </BrStep>
         </div>
@@ -352,83 +359,63 @@ function hash(s: string) {
 }
 
 /**
- * Blended dogs: from generation 2 on, a third of the dogs (picked by a hash of the id, so always the
- * same ones) show one colour mixed from their parents' colours instead of DNA stripes, mixed in
- * OKLCH so gold and blue make green rather than grey.
+ * A founder's look: a colour from its breed's scale and a mark. In the crowd, its place among its
+ * family's 16 dogs (stepped through the scale out of order, so neighbours differ); elsewhere a hash
+ * of its id. Each look gets its own pattern id (one per dog object: "Run again" makes new founders).
  */
-const blended = (d: Dog) => d.g >= 2 && !!d.momD && !!d.dadD && hash(d.id) % 3 === 0;
-/** A dog's colour as its puppies see it: its blend if blended, otherwise its most common family's colour. */
-function dogColor(d: Dog): string {
-  if (blended(d)) return `color-mix(in oklch, ${dogColor(d.momD!)}, ${dogColor(d.dadD!)})`;
-  const n = new Map<number, number>();
-  d.blocks.forEach((b) => n.set(b, (n.get(b) ?? 0) + 1));
-  return LINE_COLORS[[...n].sort((a, b) => b[1] - a[1])[0][0]];
-}
-
-/**
- * Every dog's shade and mark, stripe by stripe, inherited like its DNA. Founders have one look all
- * over: in the crowd, their place among their family's dogs (so all 16 differ); elsewhere a hash of
- * the id. A puppy's stripe takes the look of the parent its DNA block came from, so most puppies
- * are a patchwork of both parents' patterns; a third of them (picked by a hash, so always the same
- * ones) take one parent's look over the whole dog. Each stripe keeps its family's colour.
- */
-type Look = [number, number];
-let founderVar: Map<string, Look> | null = null;
-const looks = new WeakMap<Dog, Look[]>();
-function looksOf(d: Dog): Look[] {
-  const known = looks.get(d);
-  if (known) return known;
-  if (!founderVar) {
+type Look = { id: string; color: string; mark: (typeof MARKS)[number] };
+const looks = new WeakMap<Dog, Look>();
+let crowdRank: Map<string, number> | null = null;
+const treeU = new Map<string, number>();
+let lookN = 0;
+function lookOf(f: Dog): Look {
+  let l = looks.get(f);
+  if (l) return l;
+  if (!crowdRank) {
     const seen = new Map<number, number>();
-    founderVar = new Map(scenario().crowd.map((f) => {
-      const k = seen.get(f.blocks[0]) ?? 0;
-      seen.set(f.blocks[0], k + 1);
-      return [f.id, variantOf(k)];
+    crowdRank = new Map(scenario().crowd.map((c) => {
+      const k = seen.get(c.blocks[0]) ?? 0;
+      seen.set(c.blocks[0], k + 1);
+      return [c.id, k];
     }));
+    // The family trees' founders (both trees share them): each breed's founders spread evenly from
+    // one end of its scale to the other, so the trees show the full range.
+    const tf = scenario().tree.careful.gens[0];
+    for (const b of new Set(tf.map((d) => BREEDS[d.blocks[0]].breed))) {
+      const mine = tf.filter((d) => BREEDS[d.blocks[0]].breed === b);
+      const order = [0, 2, 1, 3].filter((i) => i < mine.length).concat(mine.map((_, i) => i).filter((i) => i > 3));
+      order.forEach((idx, j) => treeU.set(mine[idx].id, mine.length > 1 ? j / (mine.length - 1) : 0.5));
+    }
   }
-  let out: Look[];
-  if (!d.momD || !d.dadD || !d.from) {
-    const h = hash(d.id);
-    const v = founderVar.get(d.id) ?? [h % SHADES.length, Math.floor(h / SHADES.length) % MARKS.length];
-    out = d.blocks.map(() => v);
-  } else {
-    const parents = [looksOf(d.momD), looksOf(d.dadD)];
-    const h = hash(d.id);
-    if (h % 3 === 0) {
-      // One parent's look over the whole puppy: that parent's look for the block it passed on first.
-      const p = (h >> 2) & 1;
-      const k = Math.max(0, d.from.indexOf(p));
-      out = d.blocks.map(() => parents[p][k]);
-    } else out = d.from.map((f, i) => parents[f][i]);
-  }
-  looks.set(d, out);
-  return out;
+  const k = crowdRank.get(f.id);
+  const h = hash(f.id);
+  const u = treeU.get(f.id) ?? (k !== undefined ? (((k * 7) % 16) + 0.5) / 16 : (h % 997) / 996);
+  const mark = MARKS[k !== undefined ? k % MARKS.length : (h >>> 10) % MARKS.length];
+  l = { id: `br-f${lookN++}`, color: breedColor(BREEDS[f.blocks[0]].breed, u), mark };
+  looks.set(f, l);
+  return l;
 }
-function bandFill(d: Dog, i: number) {
-  if (blended(d)) return `url(#${mixId(d)})`;
-  const [sh, mk] = looksOf(d)[i];
-  return `url(#br-var${d.blocks[i]}-${sh}-${mk})`;
-}
-/** A blended dog's own pattern id (one per dog object: "Run again" reuses ids for new dogs). */
-const mixIds = new WeakMap<Dog, string>();
-let mixN = 0;
-function mixId(d: Dog) {
-  let id = mixIds.get(d);
-  if (!id) mixIds.set(d, (id = `br-mix-${mixN++}`));
-  return id;
+/** A DNA slice's fill: the pattern of the founder that block came from (no blending: slices, as inherited). */
+const bandLook = (d: Dog, i: number) => lookOf(founderOf(d, i));
+/** The colour a parent passed down to a puppy: the founder of the first block that came through it. */
+function passedColor(child: Dog, parent: Dog) {
+  const side = parent === child.dadD ? 1 : 0;
+  const k = Math.max(0, child.from?.indexOf(side) ?? 0);
+  return bandLook(child, k).color;
 }
 
 /** One dog: a ring around it (shown when sick or a carrier), then four stripes, one per DNA block. */
 function drawDog(g: d3.Selection<SVGGElement, Dog, SVGGElement, unknown>) {
   g.classed("sick", sick).classed("carrier", carrier);
-  // A blended dog's own pattern: its parents' mixed colour, with its own shade and mark.
-  g.filter(blended).each(function (d) {
+  // Each slice's founder pattern, made the first time it is needed.
+  g.each(function (d) {
     const defs = d3.select(this.ownerSVGElement).select<SVGDefsElement>("defs") as unknown as Defs;
-    const id = mixId(d);
-    if (!defs.select(`#${id}`).empty()) return;
-    // The parents' colours mixed, with the shade and mark of the look it inherits for its first stripe.
-    const [sh, mk] = looksOf(d)[0];
-    addPattern(defs, id, shadeOf(dogColor(d), SHADES[sh]), MARKS[mk], "rgba(0,0,0,0.38)");
+    d.blocks.forEach((_, i) => {
+      const l = bandLook(d, i);
+      if (!defs.select(`#${l.id}`).empty()) return;
+      const ink = d3.lab(l.color).l < 55 ? "rgba(255,255,255,0.34)" : "rgba(0,0,0,0.3)";
+      addPattern(defs, l.id, l.color, l.mark, ink);
+    });
   });
   // Sick dogs and carriers: an empty circle around the dog with a little room (solid white for
   // sick, dotted for carriers), over a dark halo so it also shows on the light page.
@@ -438,7 +425,7 @@ function drawDog(g: d3.Selection<SVGGElement, Dog, SVGGElement, unknown>) {
     g.append("text")
       .attr("class", "br-band")
       .attr("clip-path", `url(#br-band${i})`)
-      .style("fill", (d) => bandFill(d, i))
+      .style("fill", (d) => `url(#${bandLook(d, i).id})`)
       .text((d) => d.glyph);
   g.append("title").text((d) => `${d.male ? "Male" : "Female"}: ${[...new Set(d.blocks)].map((b) => LINE_NAMES[b]).join(" × ")}${sick(d) ? ": sick (two copies)" : carrier(d) ? ": carries one copy (hidden)" : ""}`);
 }
@@ -459,13 +446,8 @@ function BreedingFigure({ step, api, pop }: { step: Step; api: React.MutableRefO
     const svg = d3.select(host.current!);
     svg.selectAll("*").remove();
 
-    // Patterns: each line a colour plus marks (none, dots, stripes, checks), so no line is colour alone.
+    // Patterns: one per founder, made as dogs are drawn (see drawDog).
     const defs = svg.append("defs");
-    LINE_COLORS.forEach((c, i) => {
-      addPattern(defs as unknown as Defs, `br-line${i}`, c, "solid", "");
-      const ink = LINE_TIER[i] === 2 ? "rgba(255,255,255,0.34)" : "rgba(0,0,0,0.4)";
-      SHADES.forEach((s, si) => MARKS.forEach((m, mi) => addPattern(defs as unknown as Defs, `br-var${i}-${si}-${mi}`, shadeOf(c, s), m, ink)));
-    });
     // Four vertical stripes of a dog's silhouette, in its own box.
     for (let i = 0; i < 4; i++)
       defs.append("clipPath").attr("id", `br-band${i}`).attr("clipPathUnits", "objectBoundingBox")
@@ -477,6 +459,7 @@ function BreedingFigure({ step, api, pop }: { step: Step; api: React.MutableRefO
     const labelsL: GSel = svg.append("g").attr("class", "br-labels");
     const treeL: GSel = svg.append("g").attr("class", "br-tree");
     const eqL: GSel = svg.append("g").attr("class", "br-eq").style("opacity", 0);
+    const fciL: GSel = svg.append("g").attr("class", "br-fci").style("opacity", 0);
     // Hovering a dog in a family tree: its paths to shared ancestors and the equation filled in.
     const traceL: GSel = svg.append("g").attr("class", "br-trace").style("opacity", 0);
     let eqH: EqHandle | null = null;
@@ -511,12 +494,13 @@ function BreedingFigure({ step, api, pop }: { step: Step; api: React.MutableRefO
         .style("opacity", 0).transition(t).delay(dur(250)).style("opacity", 1);
     };
     /** Show one layer: the crowd (true), a family tree (false) or the COI equation. */
-    const layer = (which: boolean | "eq") => {
+    const layer = (which: boolean | "eq" | "fci") => {
       const on = (l: GSel, v: boolean) => l.style("pointer-events", v ? "auto" : "none").transition().duration(dur(400)).style("opacity", v ? 1 : 0);
       on(crowdL, which === true);
       on(treeL, which === false);
       on(eqL, which === "eq" || which === false); // the trees keep the equation, small, in the corner
       on(traceL, which === false);
+      on(fciL, which === "fci");
     };
 
     // Step 0: the founders, one cluster per line.
@@ -559,7 +543,7 @@ function BreedingFigure({ step, api, pop }: { step: Step; api: React.MutableRefO
         const path = linksL.append("path")
           .attr("d", `M${x},${y + 60} C${x},${(y + P[1]) / 2} ${P[0]},${(y + P[1]) / 2} ${P[0]},${P[1] - 66}`)
           .attr("class", "br-link")
-          .style("stroke", `url(#br-line${passedLine(pup, par as Dog)})`);
+          .style("stroke", passedColor(pup, par as Dog));
         const len = (path.node() as SVGPathElement).getTotalLength();
         path.attr("stroke-dasharray", `${len} ${len}`).attr("stroke-dashoffset", len)
           .transition().delay(dur(800)).duration(dur(800)).attr("stroke-dashoffset", 0);
@@ -597,7 +581,7 @@ function BreedingFigure({ step, api, pop }: { step: Step; api: React.MutableRefO
       // The spotlight (risky tree): the first popular sire and every dog descended from him.
       const hl = new Set<string>();
       if (spotlight) {
-        hl.add(p.gens[0][0].id);
+        hl.add(p.gens[0].find((d) => p.sires.has(d.id))!.id);
         p.gens.slice(1).flat().forEach((d) => (hl.has(d.mom!) || hl.has(d.dad!)) && hl.add(d.id));
       }
       const byId = new Map(p.gens.flat().map((d) => [d.id, d]));
@@ -616,6 +600,9 @@ function BreedingFigure({ step, api, pop }: { step: Step; api: React.MutableRefO
         treeL.append("text").attr("class", `br-label br-row br-row-n${sickN ? " has-sick" : ""}`).attr("x", 20).attr("y", rowY(g) + 24).text(`${sickN} of ${gen.length} sick`)
           .style("opacity", 0).transition().delay(dur(t0 + 900)).duration(dur(300)).style("opacity", 1);
         if (g)
+          treeL.append("text").attr("class", "br-label br-row br-row-n").attr("x", 20).attr("y", rowY(g) + 60).attr("data-hl", "").text(`DNA from ${foundersLeft(gen)} of 8 founders`)
+            .style("opacity", 0).transition().delay(dur(t0 + 900)).duration(dur(300)).style("opacity", 1);
+        if (g)
           treeL.append("text").attr("class", "br-label br-row br-row-n").attr("x", 20).attr("y", rowY(g) + 42).text(`average COI ${avgPct(gen)}`)
             .style("opacity", 0).transition().delay(dur(t0 + 900)).duration(dur(300)).style("opacity", 1);
         gen.forEach((d) => {
@@ -623,9 +610,9 @@ function BreedingFigure({ step, api, pop }: { step: Step; api: React.MutableRefO
           for (const pid of g ? [d.mom!, d.dad!] : []) {
             const par = byId.get(pid)!;
             const [px, py] = xs.get(pid)!;
-            const path = links.append("path").attr("class", "br-link br-tree-link").attr("data-hl", hl.has(pid) && hl.has(d.id) ? "" : null)
+            const path = links.append("path").attr("class", `br-link br-tree-link${p.accidentPups.has(d.id) ? " is-accident" : ""}`).attr("data-hl", hl.has(pid) && hl.has(d.id) ? "" : null)
               .attr("d", linkD(d, par))
-              .style("stroke", `url(#br-line${passedLine(d, par)})`);
+              .style("stroke", passedColor(d, par));
             const len = (path.node() as SVGPathElement).getTotalLength();
             path.attr("stroke-dasharray", `${len} ${len}`).attr("stroke-dashoffset", len)
               .transition().delay(dur(t0 - 700)).duration(dur(700)).attr("stroke-dashoffset", 0);
@@ -640,14 +627,29 @@ function BreedingFigure({ step, api, pop }: { step: Step; api: React.MutableRefO
             dogs.append("text").attr("class", `br-label br-coi${d.coi >= 0.0625 ? " high" : ""}`).attr("data-hl", hl.has(d.id) ? "" : null).attr("x", x).attr("y", y + 34).text(pct(d.coi))
               .style("opacity", 0).transition().delay(dur(t0 + 400)).duration(dur(400)).style("opacity", 1);
           if (p.sires.has(d.id)) {
-            dogs.append("text").attr("class", "br-label br-sire").attr("data-hl", "").attr("x", x).attr("y", y - 52).text("Popular sire")
+            dogs.append("text").attr("class", "br-label br-sire").attr("data-hl", "").attr("x", x).attr("y", g ? y - 52 : y + 62) /* a founder's tag goes below, clear of the spotlight note */.text("Popular sire")
               .style("opacity", 0).transition().delay(dur(t0 + 1400)).duration(dur(400)).style("opacity", 1);
           }
         });
       });
+      // The accident (careful tree): a brother and sister from one litter, never separated or
+      // neutered, who mated; their litter's COI.
+      if (p.accident.length) {
+        const [a, b] = p.accident.map((id) => xs.get(id)!);
+        const pups = [...p.accidentPups].map((id) => xs.get(id)!);
+        const t = dur(3 * 1500 + 900);
+        const ann = treeL.append("g").attr("class", "br-accident").style("opacity", 0);
+        const top = a[1] - 50, mid = (a[0] + b[0]) / 2;
+        ann.append("path").attr("d", `M${Math.min(a[0], b[0])},${top + 6} V${top} H${Math.max(a[0], b[0])} V${top + 6}`);
+        ann.append("text").attr("class", "br-label br-accident-t").attr("x", mid).attr("y", top - 8).text("Littermates, never separated");
+        const px = pups.reduce((s2, q) => s2 + q[0], 0) / pups.length, py = pups[0][1] + 50;
+        ann.append("path").attr("d", `M${Math.min(...pups.map((q) => q[0]))},${py - 6} V${py} H${Math.max(...pups.map((q) => q[0]))} V${py - 6}`);
+        ann.append("text").attr("class", "br-label br-accident-t").attr("x", px).attr("y", py + 20).text(`Their puppies: COI ${pct(p.gens[3].find((d) => p.accidentPups.has(d.id))!.coi)}`);
+        ann.transition().delay(t).duration(dur(500)).style("opacity", 1);
+      }
       // Hover (or focus, or tap) a dog: trace its parents' paths to each ancestor they share, and
       // plug the numbers into the equation along the bottom.
-      const readout = traceL.append("text").attr("class", "br-label br-readout").attr("x", W / 2).attr("y", 768);
+      const readout = traceL.append("text").attr("class", "br-label br-readout").attr("x", W / 2).attr("y", 792);
       const traced = traceL.append("g");
       const dogSel = dogs.selectAll<SVGGElement, Dog>("g.br-tree-dog");
       const trace = (d: Dog | null) => {
@@ -725,7 +727,8 @@ function BreedingFigure({ step, api, pop }: { step: Step; api: React.MutableRefO
       else if (s === 2) showEquation();
       else if (s === 3) showTree(sc.tree.careful, "Many families, no close relatives");
       else if (s === 4) showTree(sc.tree.risky, "The popular sire effect", true);
-      else showPop();
+      else if (s === 5) showPop();
+      else { layer("fci"); labels([]); drawFci(fciL, dur); }
     };
     api.current = { show, reroll: () => stepRef.current === 1 && show(1), rerun: () => stepRef.current === 5 && show(5) };
     // Wait for the dog font, so the silhouettes (and their stripes) measure right.
@@ -827,6 +830,235 @@ function writeReadout(T: d3.Selection<SVGTextElement, unknown, null, undefined>,
     if (tk.it) ts.style("font-style", "italic");
     if (i === toks.length - 1 && shiftY) T.append("tspan").attr("dy", -shiftY).text("");
   });
+}
+
+/**
+ * A breed founded the FCI's way, as a family tree: eight unrelated family groups at the top (a male
+ * and a female each), then three generations in which dogs from different families pair up, but
+ * only when the two share no ancestor at all (so none within three generations). Each pair has one
+ * to four puppies, so the population grows. Seeded, and the seed is the first that grows every
+ * generation while staying small enough to draw.
+ */
+type FciTree = { gens: Dog[][]; family: Map<string, number> };
+let fciCache: FciTree | null = null;
+function fciTree(): FciTree {
+  if (fciCache) return fciCache;
+  const line = CROSS[0];
+  const mk = (id: string, male: boolean): Dog => {
+    const anc = new Array(BREEDS.length).fill(0);
+    anc[line] = 1;
+    return { id, g: 0, glyph: BREEDS[line].glyph, blocks: [line, line, line, line], dis: [false, false], male, anc, coi: 0 };
+  };
+  for (let seed = 4800; seed < 20000; seed++) {
+    const r = rng(seed);
+    const family = new Map<string, number>();
+    const g0: Dog[] = [];
+    for (let f = 0; f < 8; f++)
+      for (const male of [true, false]) {
+        const d = mk(`fci0-${f}${male ? "m" : "f"}`, male);
+        family.set(d.id, f);
+        g0.push(d);
+      }
+    const gens = [g0];
+    // Every puppy stays in its mother's family line, so the eight lines run down the whole chart.
+    // A line holds at most LANE dogs a generation (fewer puppies when it is full).
+    const LANE = 4;
+    let n = 0;
+    for (let g = 1; g <= 3; g++) {
+      const prev = gens[g - 1];
+      const males = prev.filter((d) => d.male);
+      const females = d3.shuffler(r)(prev.filter((d) => !d.male)); // not sort(random): that differs between browsers
+      const fill = new Array(8).fill(0);
+      const used = new Set<Dog>();
+      const next: Dog[] = [];
+      for (const f of females) {
+        // The nearest free male who shares no ancestor with her (kinship 0: unrelated as far back as the tree goes).
+        const lf = family.get(f.id)!;
+        const m = males.filter((x) => !used.has(x) && kinship(f, x) === 0).sort((a, b) => Math.abs(family.get(a.id)! - lf) - Math.abs(family.get(b.id)! - lf))[0];
+        const kids = Math.min(1 + Math.floor(r() * 4), LANE - fill[lf]);
+        if (!m || kids <= 0) continue;
+        used.add(m);
+        fill[lf] += kids;
+        for (let k = 0; k < kids; k++) {
+          const pup = breed(f, m, r, `fci${g}-${n++}`, g);
+          family.set(pup.id, lf);
+          next.push(pup);
+        }
+      }
+      gens.push(next);
+    }
+    const sizes = gens.map((x) => x.length);
+    const grows = sizes.every((x, k) => k === 0 || x > sizes[k - 1]);
+    const balanced = gens.slice(1, 3).every((x) => Math.abs(x.filter((d) => d.male).length - x.length / 2) <= 2);
+    // All eight lines carry on to the last generation, each with a female to continue it.
+    const lines = gens.slice(1).every((x, k) => d3.range(8).every((f) => x.some((d) => family.get(d.id) === f && (k === 2 || !d.male))));
+    if (grows && balanced && lines && sizes[3] <= 28 && sizes[3] >= 22) return (fciCache = { gens, family });
+  }
+  throw new Error("no FCI tree");
+}
+
+/**
+ * The FCI's conditions for provisionally recognizing a new breed (FCI Internal Rules, Enclosure 5):
+ * the family tree above, then the timeline to definitive recognition and the other checks.
+ */
+function drawFci(L: GSel, dur: (ms: number) => number) {
+  L.selectAll("*").remove();
+  L.append("text").attr("class", "br-label br-head").attr("x", W / 2).attr("y", 40).text("A new breed founded to the FCI’s standard");
+  const { gens, family } = fciTree();
+  // Founders' colours: each family its own stretch of the scale, its male and female a shade apart.
+  gens[0].forEach((d) => treeU.set(d.id, (family.get(d.id)! + (d.male ? 0.25 : 0.75)) / 8));
+  const rowY = (g: number) => 140 + g * 128;
+  const pos = new Map<string, [number, number]>();
+  // Founders: in their family groups. Below: each row spread evenly, puppies ordered under their parents.
+  gens[0].forEach((d) => {
+    const f = family.get(d.id)!;
+    pos.set(d.id, [230 + f * 95 + (d.male ? -16 : 16), rowY(0)]);
+  });
+  // Below: each dog in its mother's family line, litters together, ordered by where the father sits.
+  for (let g = 1; g <= 3; g++)
+    for (const [f, lane] of d3.groups(gens[g], (d) => family.get(d.id)!)) {
+      const row = lane.slice().sort((a, b) => pos.get(a.dad!)![0] - pos.get(b.dad!)![0] || a.id.localeCompare(b.id, undefined, { numeric: true }));
+      const step = 21;
+      row.forEach((d, k) => pos.set(d.id, [230 + f * 95 + (k - (row.length - 1) / 2) * step, rowY(g)]));
+    }
+  for (let f = 0; f < 8; f++) {
+    const cx = 230 + f * 95;
+    L.append("text").attr("class", "br-label br-fci-fam").attr("x", cx).attr("y", rowY(0) - 40).text(`Family ${f + 1}`);
+    L.append("rect").attr("class", "br-fci-group").attr("x", cx - 44).attr("y", rowY(0) - 28).attr("width", 88).attr("height", rowY(3) - rowY(0) + 56).attr("rx", 12);
+  }
+  gens.forEach((gen, g) => {
+    L.append("text").attr("class", "br-label br-row").attr("x", 20).attr("y", rowY(g) + 4).text(g ? `Generation ${g}` : "Founders");
+    L.append("text").attr("class", "br-label br-row br-row-n").attr("x", 20).attr("y", rowY(g) + 22).text(g ? `${gen.length} dogs` : "8 family lines");
+  });
+  const links = L.append("g").attr("class", "br-tree-links");
+  const dogs = L.append("g");
+  // Each couple: their two lines meet at a point above their litter, then short lines run to each puppy.
+  const draw = (path: d3.Selection<SVGPathElement, unknown, null, undefined>, delay: number) => {
+    const len = (path.node() as SVGPathElement).getTotalLength();
+    path.attr("stroke-dasharray", `${len} ${len}`).attr("stroke-dashoffset", len)
+      .transition().delay(dur(delay)).duration(dur(600)).attr("stroke-dashoffset", 0);
+  };
+  gens.slice(1).forEach((gen, k) => {
+    for (const [, litter] of d3.groups(gen, (d) => `${d.mom}|${d.dad}`)) {
+      const xs = litter.map((d) => pos.get(d.id)![0]);
+      const y = pos.get(litter[0].id)![1];
+      const jx = (Math.min(...xs) + Math.max(...xs)) / 2, jy = y - 40;
+      [litter[0].momD!, litter[0].dadD!].forEach((par) => {
+        const [px, py] = pos.get(par.id)!;
+        draw(links.append("path").attr("class", "br-link br-fci-link")
+          .attr("d", `M${px},${py + 18} C${px},${(py + jy) / 2} ${jx},${(py + jy) / 2} ${jx},${jy}`)
+          .style("stroke", lookOf(founderOf(par, 0)).color), 300 + k * 700);
+      });
+      litter.forEach((d) => {
+        const [x] = pos.get(d.id)!;
+        draw(links.append("path").attr("class", "br-fci-kid").attr("d", `M${jx},${jy} C${jx},${jy + 12} ${x},${jy + 8} ${x},${y - 18}`), 600 + k * 700);
+      });
+    }
+  });
+  gens.flat().forEach((d) => {
+    const at = pos.get(d.id)!;
+    const dg = dogs.append("g").datum(d).attr("class", "br-dog br-fci-d").attr("transform", tf(at, 0.15)).style("opacity", 0);
+    drawDog(dg as unknown as d3.Selection<SVGGElement, Dog, SVGGElement, unknown>);
+    dg.insert("circle", ":first-child").attr("class", "br-hit").attr("r", 26); // hover the whole spot, not just the dog's shape
+    dg.transition().delay(dur(d.g ? 300 + d.g * 700 : 100)).duration(dur(500)).attr("transform", tf(at, 0.62)).style("opacity", 1);
+  });
+  const caption = L.append("g");
+  caption.append("text").attr("class", "br-label").attr("x", W / 2).attr("y", 578)
+    .text(`At least 8 unrelated family groups; every pairing below shares no ancestor. ${gens.map((x) => x.length).join(" → ")} dogs`);
+  caption.append("text").attr("class", "br-label br-fci-em").attr("x", W / 2).attr("y", 602).text("The FCI: no ancestors in common for three generations, or an effective population size above 50");
+  caption.append("text").attr("class", "br-label br-readout is-hint").attr("x", W / 2).attr("y", 626).style("font-size", "15px")
+    .text("Each puppy stays in its mother’s family line. Hover over any dog to trace it back to the founders");
+
+  // Hover (or focus, or tap) a dog: its father's side and its mother's side traced back to the
+  // founders, in the equation's n₁ and n₂ colours; the two never meet, so its COI is 0.
+  const trace = L.append("g").attr("class", "br-trace");
+  const readout = trace.append("text").attr("class", "br-label br-readout").attr("x", W / 2).attr("y", 584);
+  const sides = trace.append("text").attr("class", "br-label br-fci-em").attr("x", W / 2).attr("y", 614);
+  const traced = trace.append("g");
+  const dogSel = dogs.selectAll<SVGGElement, Dog>("g.br-fci-d");
+  const famList = (fs: Set<number>) => [...fs].sort((a, b) => a - b).map((f) => f + 1).join(", ");
+  const show = (d: Dog | null) => {
+    traced.selectAll("*").remove();
+    const on = new Set<string>();
+    if (d) {
+      on.add(d.id);
+      const ring = (q: Dog, k: EqKey, r: number) => {
+        const [x, y] = pos.get(q.id)!;
+        traced.append("circle").attr("class", "br-trace-ring").attr("cx", x).attr("cy", y).attr("r", r).style("stroke", EQ_PARTS[k].color);
+      };
+      /** Every ancestor on one side, with the lines between them; returns the founders' families. */
+      const climb = (start: Dog, k: EqKey) => {
+        const fams = new Set<number>();
+        const go = (q: Dog) => {
+          on.add(q.id);
+          if (!q.momD || !q.dadD) return void fams.add(family.get(q.id)!);
+          for (const par of [q.momD, q.dadD]) {
+            const [x, y] = pos.get(q.id)!, [px, py] = pos.get(par.id)!;
+            traced.append("path").attr("class", "br-trace-link").style("stroke-width", 2.6).style("stroke", EQ_PARTS[k].color)
+              .attr("d", `M${px},${py + 16} C${px},${(py + y) / 2} ${x},${(py + y) / 2} ${x},${y - 16}`);
+            go(par);
+          }
+        };
+        go(start);
+        on.forEach((id) => gens[0].some((f) => f.id === id) && fams.has(family.get(id)!) && ring(gens[0].find((f) => f.id === id)!, k, 15));
+        return fams;
+      };
+      if (d.dadD && d.momD) {
+        const [x, y] = pos.get(d.id)!;
+        for (const par of [d.dadD, d.momD]) {
+          const [px, py] = pos.get(par.id)!;
+          traced.append("path").attr("class", "br-trace-link is-parent").attr("d", `M${px},${py + 16} C${px},${(py + y) / 2} ${x},${(py + y) / 2} ${x},${y - 16}`);
+        }
+        const dadF = climb(d.dadD, "n1");
+        const momF = climb(d.momD, "n2");
+        ring(d.dadD, "n1", 17);
+        ring(d.momD, "n2", 17);
+        sides.selectAll("*").remove();
+        sides.text(null);
+        sides.append("tspan").style("fill", EQ_PARTS.n1.color).text(`Father’s side: famil${dadF.size > 1 ? "ies" : "y"} ${famList(dadF)}`);
+        sides.append("tspan").text("   ·   ");
+        sides.append("tspan").style("fill", EQ_PARTS.n2.color).text(`Mother’s side: famil${momF.size > 1 ? "ies" : "y"} ${famList(momF)}`);
+        sides.append("tspan").text("   ·   no ancestor in common");
+      } else sides.text(`Family ${family.get(d.id)! + 1}: unrelated to the other seven families`);
+      ring(d, "fx", 17);
+      writeReadout(readout, d);
+    }
+    caption.style("opacity", d ? 0 : 1);
+    trace.style("opacity", d ? 1 : 0);
+    L.classed("is-tracing", !!d);
+    dogSel.classed("is-on", (q) => on.has(q.id));
+  };
+  show(null);
+  dogSel.attr("tabindex", 0)
+    .on("pointerenter focus click", (_, d) => show(d))
+    .on("pointerleave", (e: PointerEvent) => e.pointerType === "mouse" && show(null))
+    .on("blur", () => show(null));
+
+  // The timeline: 15 years registered nationally, 10 provisional, then definitive.
+  const yr = 30, x0 = 120, ty = 660;
+  const seg = (a: number, b: number, cls: string, title: string, sub: string, delay: number) => {
+    const g = L.append("g").style("opacity", 0);
+    g.append("rect").attr("class", `br-fci-seg ${cls}`).attr("x", x0 + a * yr).attr("y", ty - 16).attr("width", (b - a) * yr - 4).attr("height", 32).attr("rx", 6);
+    g.append("text").attr("class", "br-label br-fci-seg-t").attr("x", x0 + ((a + b) / 2) * yr).attr("y", ty + 6).text(title);
+    g.append("text").attr("class", "br-label br-fci-seg-s").attr("x", x0 + ((a + b) / 2) * yr).attr("y", ty + 38).text(sub);
+    g.transition().delay(dur(delay)).duration(dur(500)).style("opacity", 1);
+  };
+  seg(0, 15, "reg", "Registered nationally", "at least 15 years", 2300);
+  seg(15, 25, "prov", "Provisional", "at least 10 years; keep genetic variety", 2600);
+  const ddx = x0 + 25 * yr + 6;
+  const d = L.append("g").style("opacity", 0);
+  d.append("circle").attr("class", "br-fci-def").attr("cx", ddx + 14).attr("cy", ty).attr("r", 11);
+  d.append("text").attr("class", "br-label br-fci-seg-t").attr("x", ddx + 32).attr("y", ty + 6).style("text-anchor", "start").text("Definitive");
+  d.append("text").attr("class", "br-label br-fci-seg-s").attr("x", ddx + 32).attr("y", ty + 38).style("text-anchor", "start").text("5+ generations");
+  d.transition().delay(dur(2900)).duration(dur(500)).style("opacity", 1);
+
+  // The other checks, and the rule on crosses.
+  L.append("text").attr("class", "br-label br-fci-seg-s").attr("x", W / 2).attr("y", 744)
+    .text("Also: a DNA test, health and behaviour checks, a breed standard, and 60+ dogs inspected on site")
+    .style("opacity", 0).transition().delay(dur(3200)).duration(dur(500)).style("opacity", 1);
+  L.append("text").attr("class", "br-label br-fci-no").attr("x", W / 2).attr("y", 772)
+    .text("✗ Not a direct cross of two FCI breeds: a first-cross Goldendoodle would not qualify")
+    .style("opacity", 0).transition().delay(dur(3400)).duration(dur(500)).style("opacity", 1);
 }
 
 type EqHandle = { expand: () => void; compact: () => void };

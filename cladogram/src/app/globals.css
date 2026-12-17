@@ -1325,6 +1325,7 @@ body::before {
 .sf-all { font-size: 0.8rem; color: var(--ink-3); margin: 1rem 0 0; }
 .sf-all a { color: var(--gold); }
 .sf-me, .sf-give { text-align: right; } /* the Donate column sits left of the credit */
+.sf-scrap { margin-left: 0.5rem; } /* a gap from the Donate button beside it */
 .sf-me { min-width: 12rem; }
 .sf-linkedin {
   display: inline-flex; align-items: center; gap: 0.55rem; text-decoration: none; color: var(--ink);
@@ -2671,9 +2672,13 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 .jn-any .jn-fams path { opacity: 0.25; }
 .jn-any .jn-fams path.on { opacity: 1; }
 .jn-job-name.outside { fill: var(--ink); }
-/* A scroller step's job: only that job, its lines and its breeds show; the rest are hidden. */
+/* A scroller step's job: that job, its lines and its breeds in full; the rest stay faintly in view
+   (and can still be hovered), so it's clear they're there to explore. */
 .jn-job, .jn-breed { transition: opacity .25s ease; }
-.jn-step .jn-links path:not(.on), .jn-step .jn-job:not(.on), .jn-step .jn-breed:not(.on) { opacity: 0; pointer-events: none; }
+.jn-step .jn-links path:not(.on) { opacity: 0.04; }
+.jn-step .jn-job:not(.on) { opacity: 0.3; }
+.jn-step .jn-breed:not(.on) { opacity: 0.35; }
+.jn-step .jn-breed:not(.on) .jn-name { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .jn-overlay, .jn-links path, .jn-name, .jn-job circle, .jn-breed circle, .jn-job, .jn-breed { transition: none; } }
 .campfire { margin: 0; width: 100%; display: flex; flex-direction: column; align-items: center; }
 /* Soft edges: each side fades into the page background over its outer ~10%, the rest shows in full. */
@@ -2924,7 +2929,7 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 /* Their flight paths: faint dotted lines trailing off to the left of each icon. */
 .flying { position: relative; display: block; }
 .flight-trail { position: absolute; right: 100%; top: 50%; width: 3.2em; height: 1.45em; transform: translateY(-62%); overflow: visible; pointer-events: none; }
-.flight-trail path { fill: none; stroke: currentColor; stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 0 3.6; opacity: 0.55; }
+.flight-trail path { fill: none; stroke: #fff; stroke-width: 1.3; stroke-linecap: round; stroke-dasharray: 0 3.6; opacity: 0.55; }
 /* The Breeding tab's COI equation: serif maths, each part in its own colour, with swoopy arrows from notes. */
 .br-eq-t { font-family: var(--font-display); fill: var(--ink); }
 .br-eq-t.it { font-style: italic; }
@@ -2946,3 +2951,51 @@ html[data-theme="light"]::-webkit-scrollbar-thumb:hover, html[data-theme="light"
 .br-readout-small { font-size: 17px; }
 .br-hit { fill: transparent; stroke: none; pointer-events: all; }
 .br-eq, .br-eq * { pointer-events: none !important; } /* the equation (and its faded notes) never block the trees' dogs */
+:root[data-theme="light"] .flight-trail path { stroke: var(--ink-3); } /* white would vanish on the light page */
+/* The Breeding tab's last step: the FCI's conditions for a new breed. */
+.br-fci-dog { font-family: "LilPuppies"; font-size: 34px; text-anchor: middle; dominant-baseline: central; }
+.br-fci-fam { font-size: 15px; fill: var(--ink-3); }
+.br-fci-k { font-size: 15px; fill: var(--ink-3); }
+.br-fci-sep { stroke: var(--rule); stroke-dasharray: 3 5; }
+.br-fci-em { fill: var(--ink); }
+.br-fci-seg { stroke: none; }
+.br-fci-seg.reg { fill: color-mix(in oklab, var(--ink) 14%, transparent); }
+.br-fci-seg.prov { fill: color-mix(in oklab, var(--gold) 32%, transparent); }
+.br-fci-seg-t { fill: var(--ink); }
+.br-fci-seg-s { font-size: 15px; fill: var(--ink-3); }
+.br-fci-def { fill: var(--gold); }
+.br-fci-tick { fill: var(--clade-Retriever); font-size: 20px; }
+.br-fci-no { fill: var(--ink-2); }
+/* The careful tree's accident: littermates who mated, and their litter. */
+.br-tree-link.is-accident { stroke-dasharray: 2 7 !important; stroke-dashoffset: 0 !important; }
+.br-accident path { fill: none; stroke: var(--gold); stroke-width: 1.5; }
+.br-accident-t { fill: var(--gold); font-size: 15px; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+.br-fci-link { stroke-width: 1.4; opacity: 0.8; }
+.br-fci-bracket { fill: none; stroke: var(--ink-3); stroke-width: 1.2; }
+.br-fci-group { fill: none; stroke: var(--rule); stroke-dasharray: 3 4; }
+.br-fci-kid { fill: none; stroke: var(--ink-3); stroke-width: 1.1; }
+.br-fci.is-tracing .br-fci-d:not(.is-on) { opacity: 0.25 !important; }
+.br-fci.is-tracing .br-tree-links { opacity: 0.25; }
+.br-fci-d { cursor: pointer; }
+.br-fci-d:focus { outline: none; }
+/* Phones (and phones on their side): the scroller's steps are plain text on the page, with no
+   card background or border. Wider screens keep their cards. */
+@media (max-width: 900px), (max-height: 520px) and (orientation: landscape) {
+  .card, .step.is-active .card { background: none; border: 0; box-shadow: none; padding-left: 0; padding-right: 0; }
+}
+/* Phones: a step's header (the kicker with its paw prints) sticks just under the pinned chart
+   while its step is on screen, then scrolls away with the step. */
+@media (max-width: 900px) {
+  .step .kicker { position: sticky; top: 52svh; z-index: 2; background: var(--bg); margin-top: 0; padding: 0.55rem 0 0.45rem; }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  .step .kicker { top: 54svh; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .step .kicker { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 0.45rem 0 0.35rem; }
+}
+/* Phones: Health & heredity starts right under the menu, with no extra space above its heading. */
+@media (max-width: 900px) {
+  main.health { padding-top: 92px; }
+  main.health > .pairs-head { padding-top: 0; }
+}

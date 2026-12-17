@@ -161,30 +161,36 @@ export function mixGenerations(pop: Dog[], gens: number, seed = 5): Dog[][] {
 
 // ---------- building a breed: a small family tree, two ways ----------
 
-export type Pedigree = { gens: Dog[][]; sires: Set<string> };
+/**
+ * A family tree: its generations, the popular sires (risky), and the accident (careful): a brother
+ * and sister from one litter, left together unneutered, who mated (`accident`: their ids) and the
+ * puppies they had (`accidentPups`).
+ */
+export type Pedigree = { gens: Dog[][]; sires: Set<string>; accident: string[]; accidentPups: Set<string> };
 export type Way = "careful" | "risky";
 
 /**
  * Eight founders, then three generations of four litters of two (a son and a daughter).
  * Careful: founders from all six families, and every pairing the one with the lowest COI for the
- * puppies (the least related pair) available. Risky: founders from just two lines, and a popular sire (a carrier, unknowingly) who
- * fathers three of the four litters; his son takes over in the next generation. Both start with
- * the same two carriers.
+ * puppies (the least related pair) available. Risky: the same eight founders (passed in), and a
+ * popular sire (a male carrier, unknowingly) who fathers three of the four litters; his son takes
+ * over in the next generation.
  */
-function pedigree(way: Way, seed: number): Pedigree {
+function pedigree(way: Way, seed: number, founders?: Dog[]): Pedigree | null {
   const r = rng(seed);
   const p = way === "careful" ? "pc" : "pr";
-  // Careful: all six families, plus two more founders from two of them. Risky: two families.
-  const lines = way === "careful" ? shuffle([...shuffle([...Array(LINES).keys()], r), ...shuffle([...Array(LINES).keys()], r).slice(0, 2)], r) : (() => {
-    const [a, b] = shuffle([...Array(LINES).keys()], r);
-    return [a, b, a, b, a, b, a, b];
-  })();
-  // Founders alternate male, female; two carriers: in the risky way, the sire-to-be and one dam.
-  const carriers = way === "careful" ? new Set(shuffle([0, 1, 2, 3, 4, 5, 6, 7], r).slice(0, 2)) : new Set([0, 1 + 2 * Math.floor(r() * 4)]);
-  const g0 = lines.map((line, i) => founder(line, r, `${p}0-${i}`, carriers.has(i), i % 2 === 0));
+  let g0 = founders;
+  if (!g0) {
+    // All six families, plus two more founders from two of them; founders alternate male, female.
+    const lines = shuffle([...shuffle([...Array(LINES).keys()], r), ...shuffle([...Array(LINES).keys()], r).slice(0, 2)], r);
+    const carriers = new Set(shuffle([0, 1, 2, 3, 4, 5, 6, 7], r).slice(0, 2));
+    g0 = lines.map((line, i) => founder(line, r, `${p}0-${i}`, carriers.has(i), i % 2 === 0));
+  }
   const gens = [g0];
   const sires = new Set<string>();
-  let sire: Dog | null = way === "risky" ? g0[0] : null;
+  let accident: string[] = [];
+  let sire: Dog | null = way === "risky" ? (g0.find((d) => d.male && carrier(d)) ?? null) : null;
+  if (way === "risky" && !sire) return null;
   for (let g = 1; g <= 3; g++) {
     const prev = gens[g - 1];
     const males = prev.filter((d) => d.male);
@@ -192,11 +198,22 @@ function pedigree(way: Way, seed: number): Pedigree {
     let pairs: [Dog, Dog][];
     if (way === "careful") {
       const free = new Set(males);
-      pairs = females.map((f) => {
+      pairs = [];
+      let fs = females;
+      // The last generation: one litter's brother and sister were never separated or neutered, and mated.
+      if (g === 3) {
+        const k = Math.floor(r() * 4);
+        const bro = prev[2 * k], sis = prev[2 * k + 1];
+        pairs.push([sis, bro]);
+        free.delete(bro);
+        fs = females.filter((f) => f !== sis);
+        accident = [sis.id, bro.id];
+      }
+      pairs.push(...fs.map((f): [Dog, Dog] => {
         const m = [...free].sort((a, b) => pairCost(f, a) - pairCost(f, b))[0];
         free.delete(m);
         return [f, m];
-      });
+      }));
     } else {
       sires.add(sire!.id);
       const others = males.filter((m) => m !== sire);
@@ -211,7 +228,8 @@ function pedigree(way: Way, seed: number): Pedigree {
     // His successor: one of his sons, chosen for looks (the gene can't be seen).
     if (way === "risky") sire = pick(next.filter((d) => d.male && d.dad === sire!.id), r) ?? sire;
   }
-  return { gens, sires };
+  const accidentPups = new Set(gens[3].filter((d) => d.mom === accident[0] && d.dad === accident[1]).map((d) => d.id));
+  return { gens, sires, accident, accidentPups };
 }
 
 // ---------- scaled up: 60 dogs, ten generations ----------
@@ -273,10 +291,11 @@ export function scenario(): Scenario {
   }
   let tree: Record<Way, Pedigree> | null = null;
   for (let s = 1; s < 5000 && !tree; s++) {
-    const careful = pedigree("careful", s);
-    const risky = pedigree("risky", s);
+    const careful = pedigree("careful", s)!;
+    const risky = pedigree("risky", s, careful.gens[0]);
+    if (!risky) continue;
     const last = (t: Pedigree) => t.gens[3].filter(sick).length;
-    if (careful.gens.flat().every((d) => !sick(d)) && last(risky) >= 3) tree = { careful, risky };
+    if (careful.gens.flat().every((d) => !sick(d) && (careful.accidentPups.has(d.id) || d.coi <= 0.0625)) && last(risky) >= 3 && foundersLeft(risky.gens[3]) <= foundersLeft(careful.gens[3]) - 4) tree = { careful, risky };
   }
   let pop: Record<Way, Dog[]> | null = null;
   for (let s = 1; s < 5000 && !pop; s++) {
@@ -336,4 +355,14 @@ export function wrightPaths(x: Dog): WrightPath[] {
     }
   }
   return out.sort((a, b) => b.term - a.term);
+}
+
+/** The founder a dog's DNA block `i` came from: follow the block up through whichever parent passed it on. */
+export function founderOf(d: Dog, i: number): Dog {
+  return d.from && d.momD && d.dadD ? founderOf(d.from[i] ? d.dadD : d.momD, i) : d;
+}
+
+/** How many different founders' DNA is still found among these dogs: a simple measure of diversity. */
+export function foundersLeft(dogs: Dog[]): number {
+  return new Set(dogs.flatMap((d) => d.blocks.map((_, i) => founderOf(d, i)))).size;
 }

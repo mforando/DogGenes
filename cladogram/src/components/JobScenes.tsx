@@ -3,7 +3,7 @@
 import { memo, useMemo, type ReactNode } from "react";
 import { useMotionPaused } from "@/lib/motion";
 import { Lv } from "@/lib/readingLevel";
-import { B } from "./Hints";
+import { B, useBreedHint } from "./Hints";
 import Link from "next/link";
 import PuppySwatch from "./PuppySwatch";
 import PawPrint from "./PawPrint";
@@ -321,13 +321,15 @@ export const JobStep = memo(function JobStep({
 
 /**
  * The foot of a job's card: every study breed in the job's category as its LilPuppies dog in its
- * family's colour (in family-tree order, each linking to its breed page), then a button to the
- * job's own page. The icons stay out of the tab order (the job's page lists the same breeds as
+ * family's colour (in family-tree order), then a button to the job's own page. Hovering an icon
+ * opens the breed's card (photo, family and facts, as on the other tabs); a click goes to the
+ * breed's page. The icons stay out of the tab order (the job's page lists the same breeds as
  * links); the button is the card's one stop.
  */
 function JobBreeds({ slug }: { slug: string }) {
   const job = jobPage(slug)!;
   const codes = jobBreeds(job.purpose);
+  const hint = useBreedHint();
   return (
     <div className="job-breeds">
       <p className="job-spec-h">
@@ -338,7 +340,12 @@ function JobBreeds({ slug }: { slug: string }) {
           const name = data.breeds[c]?.name ?? c;
           const icon = <PuppySwatch code={c} color={cladeVar(data.breeds[c]?.clade ?? null, c)} />;
           return (
-            <li key={c} title={name}>
+            <li
+              key={c}
+              onPointerEnter={(e) => e.pointerType === "mouse" && hint.show(c, e.currentTarget)}
+              onPointerLeave={(e) => e.pointerType === "mouse" && hint.hide(c)}
+              onClick={() => hint.hide(c)}
+            >
               {hasBreedPage(c) ? (
                 <Link href={breedPath(c)} aria-label={name} tabIndex={-1}>
                   {icon}
